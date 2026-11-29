@@ -135,7 +135,7 @@ h2{font-size:18px;font-weight:700;letter-spacing:-.01em;margin:0}
 .s1l b,.one{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;font-size:15px}
 .s1l b.f1,.one.f1{font-size:13.5px}.s1l b.f2,.one.f2{font-size:12.5px}.s1l b.f3,.one.f3{font-size:11.5px;letter-spacing:-.01em}
 .feat .say1 b{font-size:16px}.feat .say1 b.f1{font-size:14.5px}.feat .say1 b.f2{font-size:13.5px}.feat .say1 b.f3{font-size:12.5px}
-.pkm b.one{font-size:17px}.pkm b.one.f1{font-size:15.5px}.pkm b.one.f2{font-size:14px}.pkm b.one.f3{font-size:13px}
+.pkm b.one{font-size:16px}.pkm b.one.f1{font-size:14px}.pkm b.one.f2{font-size:13px}.pkm b.one.f3{font-size:12px}
 .say1 b{color:var(--ink);font-weight:600}.nw{white-space:nowrap}
 .qd{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--qc);margin-right:2px}
 .q-ok{--qc:var(--win)}.q-mid{--qc:#ffb020}.q-low{--qc:var(--lose)}
@@ -316,6 +316,10 @@ select{font:600 15px Inter,sans-serif;height:48px;padding:0 14px;border-radius:1
 .lbtn{width:100%;background:var(--acc);color:#16180f}.lbtn[disabled]{opacity:.7}
 .lvd{display:inline-block;width:7px;height:7px;border-radius:50%;background:#ef5350;margin-right:5px;vertical-align:1px;animation:pulse 1.4s infinite}
 @keyframes pulse{50%{opacity:.25}}
+.tnul{display:block;margin-top:4px;font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}.tnul b{color:var(--ink)}
+.tst{display:flex;align-items:center;gap:10px;margin-top:12px;padding:10px 12px;border-radius:16px;background:var(--c1);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,#b39ddb 55%,transparent)}
+.tst>div{flex:1;min-width:0}.tst b{display:block;font-size:14px}.tst small{display:block;font-size:12px;color:var(--mute)}
+.tstb{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,#b39ddb 45%,transparent)}
 .dlv{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:-4px 0 10px}.dlv span{background:var(--c1);border-radius:999px;padding:6px 4px;font-size:12px;color:var(--mute);text-align:center;white-space:nowrap}.dlv span.on{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--acc) 60%,transparent)}
 .lv3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0 14px}.lv3>*{background:var(--c1);border-radius:18px;padding:10px 8px;display:flex;flex-direction:column;gap:2px;text-align:center;box-shadow:inset 0 0 0 1.5px transparent}
 .lv3 button.on{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--acc) 60%,transparent)}.lv3 b{font-size:18px}.lv3 small{font-size:11.5px;color:var(--mute)}
@@ -552,7 +556,7 @@ function row(m,showComp){const[h,hc,hl]=side(m,'dom'),[a,ac,al]=side(m,'ext'),pk
  return `<button class="mr ${m.id===sel?'sel':''}" data-id="${esc(m.id)}" style="${tint(m)}"><div class="vs3"><div class="tm h"><span>${fs(h)}${esc(h)}</span>${crest(h,hc,'',hl)}</div>
  <div class="tc">${showComp?clogo(m.comp,16):''}<b>${esc(m.heure||'–')}</b><small>${esc(m.heure?dDM(m.date):'heure à venir')}</small></div><div class="tm a">${crest(a,ac,'',al)}<span>${esc(a)}${fs(a)}</span></div></div>
  ${pb3(m.p)}
- <div class="say1"><span class="s1l">${q?`<i class="qd ${q[1]}" title="${q[0]}"></i>`:''}<span>${LVL[pk.lv][0]}</span><b class="${fitL(pk.lab)}">${esc(pk.lab)}</b></span><small>${pr(sv)} · cote ${cote(pk)} · mise ${STAKE[pk.lv]} €</small></div></button>`}
+ <div class="say1"><span class="s1l">${q?`<i class="qd ${q[1]}" title="${q[0]}"></i>`:''}<span>${LVL[pk.lv][0]}</span><b class="${fitL(pk.lab)}">${esc(pk.lab)}</b></span><small>${pr(sv)} · cote ${cote(pk)} · mise ${STAKE[pk.lv]} €</small>${m.test_nul?`<span class="tnul">🧪 Pari test : <b>Match nul</b> · cote ${fx(m.test_nul.cote)} · 10 €</span>`:''}</div></button>`}
 function renderList(){renderDays();$('#lvBar').innerHTML=`<span>🎯 Paris proposés</span>${lvlSeg()}`;$('#comps').innerHTML=pillsHTML(COMPF,'data-comp');{const o=$('#comps .pill.on');if(o)o.scrollIntoView({block:'nearest',inline:'nearest'})}
  $$('#sortSeg button').forEach(b=>b.classList.toggle('on',b.dataset.sort===SORT));
  const L=dayList();renderBento(L);
@@ -572,7 +576,7 @@ function featHTML(m){const[h,hc,hl]=side(m,'dom'),[a,ac,al]=side(m,'ext'),p=m.p,
  return `<button class="feat rel" data-id="${esc(m.id)}" style="${tint(m)}">${wmark(m)}<div class="meta"><span><b>Le gros match</b> · ${esc(compName(m))}</span><span>${esc(relDay(m.date))}</span></div>
  <div class="vs3"><div class="side">${crest(h,hc,'l',hl)}${esc(h)}<small>Domicile</small></div><div class="mid"><b>${esc(m.heure||dDM(m.date))}</b><small>${m.heure?'Coup d\'envoi':'Horaire à venir'}</small></div><div class="side">${crest(a,ac,'l',al)}${esc(a)}<small>Extérieur</small></div></div>
  <div class="tiles"><div class="tile ${k1?'hi':''}"><small>${esc(h)} gagne</small>${cu(p['1'])}</div><div class="tile"><small>Match nul</small>${cu(p.N)}</div><div class="tile ${k1?'':'hi'}"><small>${esc(a)} gagne</small>${cu(p['2'])}</div></div>
- <div class="say1 say"><span class="s1l"><span>${LVL[pk.lv][0]}</span><b class="${fitL(pk.lab)}">${esc(pk.lab)}</b></span><small>${pr(sv)} · cote ${cote(pk)} · mise ${STAKE[pk.lv]} €</small></div></button>`}
+ <div class="say1 say"><span class="s1l"><span>${LVL[pk.lv][0]}</span><b class="${fitL(pk.lab)}">${esc(pk.lab)}</b></span><small>${pr(sv)} · cote ${cote(pk)} · mise ${STAKE[pk.lv]} €</small>${m.test_nul?`<span class="tnul">🧪 Pari test : <b>Match nul</b> · cote ${fx(m.test_nul.cote)} · 10 €</span>`:''}</div></button>`}
 function renderBento(L){const big=pickBig(L);if(!big){$('#bento').innerHTML='';return}
  const cand=L.length?L:D.matchs.filter(m=>m.date<=addD(D.date_ref,3));
  const top=cand.map(m=>{const[k,v]=safest(m.p);return{m,k,v}}).sort((a,b)=>b.v-a.v).slice(0,3);
@@ -621,12 +625,14 @@ function pickL(m,lv=LV){const b=m.paris3&&m.paris3[lv];if(b)return{...b,lv};cons
 const cote=b=>`${b.est?'~':''}${fx(b.cote)}`;
 const STAKE={prudent:12,equilibre:5,risque:3},MATCH_STAKE=20,sg=(g,lv)=>g*STAKE[lv]/10;
 const fitL=t=>t.length>44?'f3':t.length>36?'f2':t.length>28?'f1':'';
+const TNUL_TXT='Sur 2 saisons de tests en Premier League, ce pari a gagné +16,7 % (290 paris, positif les deux saisons). Ça peut encore être de la chance : on le suit à part pour vérifier.';
+function tnulHTML(t){return `<div class="tst"><div><b>🧪 Pari test · Match nul</b><small>Le modèle voit le nul à ${pr(t.p)}, le bookmaker à ${pr(t.q)}. Cote ${fx(t.cote)} · 10 € à part.</small></div><span class="pkp">${pr(t.p)}</span></div><p class="note" style="margin:6px 0 0;font-size:12px">${TNUL_TXT}</p>`}
 function pickHTML(m){const b=pickL(m),G=D.resultats&&D.resultats.global,g=G&&G[LV];
  if(!m.paris3)return `<div class="blk pk"><h3>🎯 Le pari 12e Algo</h3><div class="pkm"><div><b>${esc(b.lab)}</b><small>passe ${sur(b.p)} · cote juste ${fx(1/b.p)}</small></div><span class="pkp">${pr(b.p)}</span></div></div>`;
  const others=Object.keys(LVL).filter(k=>k!==LV).map(k=>{const o=m.paris3[k];return `<button class="pko" data-lv="${k}"><span>${LVL[k][0]} ${LVL[k][1]}</span><b>${esc(o.lab)}</b><small>${pr(o.p)} · cote ${cote(o)} · ${STAKE[k]} €</small></button>`}).join('');
  return `<div class="blk pk"><h3>🎯 Les 3 paris 12e Algo <span>3 niveaux</span></h3>${lvlSeg()}
  <div class="pkm" style="margin-top:14px"><div><b class="one ${fitL(b.lab)}">${esc(b.lab)}</b><small>${LVL[LV][0]} ${LVL[LV][2]} · mise ${STAKE[LV]} € sur ${MATCH_STAKE} €</small></div><div class="pkr"><span class="pkp">${pr(b.p)}</span><small>cote ${b.est?'estimée':'bookmaker'} <b>${fx(b.cote)}</b></small></div></div>
- <div class="pkos">${others}</div>
+ <div class="pkos">${others}</div>${m.test_nul?tnulHTML(m.test_nul):''}
  <p class="note" style="margin:10px 0 0">Répartition conseillée pour ${MATCH_STAKE} € par match : 12 € prudent, 5 € équilibré, 3 € risqué (la moins perdante sur 2 saisons de tests). ~ = cote estimée (cote juste moins la marge habituelle) : vérifie celle de ton bookmaker. Aucun gain n'est garanti.</p></div>`}
 // ---------- badges de classement (meilleure attaque, pire défense…)
 const BD=[{k:'bp',s:1,e:'⚔️',b:r=>r==1?'Meilleure attaque':`${r}e meilleure attaque`,w:r=>r==1?'Pire attaque':`${r}e pire attaque`},
@@ -928,7 +934,7 @@ function resRowR(e){const m={...e,p:{'1':e.p[0],N:e.p[1],'2':e.p[2]}},[h,hc,hl]=
   return `<div class="bres">${e.live?'<span class="nob" aria-label="en cours">⏳</span>':b.ok==null?'<span class="nob" aria-label="remboursé">↩</span>':mk(b.ok)}<span class="b2"><b class="one ${fitL(b.lab)}">${LVL[k][0]} ${esc(b.lab)}</b><small>${STAKE[k]} € · ${pr(b.p)} · cote ${cote(b)} → ${res}</small></span></div>`}).join('');
  return `<div class="mr br" style="${tint(m)}"><div class="vs3"><button class="tm h" data-team="${esc(h)}"><span>${fs(h)}${esc(h)}</span>${crest(h,hc,'',hl)}</button>
  <div class="tc">${clogo(e.comp,16)}<b class="sco">${e.hg} - ${e.ag}</b><small>${e.live?`<span class="lvd"></span>${esc(e.clock)}`:'Terminé'}</small></div><button class="tm a" data-team="${esc(a)}">${crest(a,ac,'',al)}<span>${esc(a)}${fs(a)}</span></button></div>
- ${L||'<div class="bres"><span class="nob">–</span><span>Pas de pari enregistré</span></div>'}</div>`}
+ ${L||'<div class="bres"><span class="nob">–</span><span>Pas de pari enregistré</span></div>'}${e.test_nul&&e.test_nul.ok!=null?`<div class="bres">${e.live?'<span class="nob">⏳</span>':mk(e.test_nul.ok)}<span class="b2"><b class="one">🧪 Pari test · Match nul</b><small>10 € · ${pr(e.test_nul.p)} · cote ${fx(e.test_nul.cote)} → ${e.live?`<b>${e.test_nul.ok?'gagnant':'perdant'} pour l'instant</b>`:`<b class="${e.test_nul.gain>0?'pos':'neg'}">${eur(e.test_nul.gain)}</b>`}</small></span></div>`:''}</div>`}
 // ---------- résultats en direct (ESPN, avant la mise à jour officielle de 0h / 12h)
 const ESPN_SLUG={E0:'eng.1',SP1:'esp.1',I1:'ita.1',D1:'ger.1',F1:'fra.1',UCL:'uefa.champions',UEL:'uefa.europa',UECL:'uefa.europa.conf'};
 let LIVE=null,LIVE_BUSY=false;
@@ -954,7 +960,8 @@ async function fetchLive(){if(LIVE_BUSY)return;LIVE_BUSY=true;renderRes();
   for(const m of C){const e=ev[espnId(m)];if(!e)continue;const c=e.competitions[0],st=e.status.type.state;if(st==='pre')continue;
    const H=c.competitors.find(x=>x.homeAway==='home'),A=c.competitors.find(x=>x.homeAway==='away'),hg=+H.score||0,ag=+A.score||0,fin=st==='post';
    const P={};for(const[k,b]of Object.entries(m.paris3)){const ok=gradeK(b.k,hg,ag);P[k]={...b,ok,gain:!fin||ok==null?0:ok?Math.round(mise*(b.cote-1)*100)/100:-mise}}
-   rows.push({...m,p:[m.p['1'],m.p.N,m.p['2']],hg,ag,paris3:P,live:!fin,clock:fin?'Terminé':(e.status.type.shortDetail||e.status.displayClock||'En cours')})}
+   const tn=m.test_nul?{...m.test_nul,ok:hg==ag,gain:hg==ag?Math.round(mise*(m.test_nul.cote-1)*100)/100:-mise}:null;
+   rows.push({...m,p:[m.p['1'],m.p.N,m.p['2']],hg,ag,paris3:P,test_nul:tn,live:!fin,clock:fin?'Terminé':(e.status.type.shortDetail||e.status.displayClock||'En cours')})}
   rows.sort((a,b)=>(a.date+a.heure).localeCompare(b.date+b.heure));
   LIVE={t:new Date(),rows,n:C.length}}
  catch(err){LIVE={t:new Date(),rows:[],err:true}}
@@ -970,17 +977,22 @@ function liveHTML(){const C=liveCands();if(!C.length&&!LIVE)return '';
  <p class="note" style="margin:10px 0 12px">${fin.length} terminé${fin.length>1?'s':''}${enc?` · ${enc} en cours (pas encore compté${enc>1?'s':''})`:''} · scores vérifiés à ${hm}. Provisoire : le bilan officiel arrive à la prochaine mise à jour.</p>${btn}</div>`;
  return h+R.map(resRowR).join('')}
 
+function tnulRecap(L,G){const T=L.map(e=>e.test_nul).filter(t=>t&&t.ok!=null),g=T.reduce((a,t)=>a+t.gain,0),A=G&&G.test_nul;
+ return `<div class="blk tstb"><h3>🧪 Pari test · nul en Premier League <span>10 € par pari</span></h3>
+ <div class="rec" style="margin:0"><div>Ces jours-ci<b class="${g>0?'pos':g<0?'neg':''}">${T.length?eur(g):'–'}</b>${T.filter(t=>t.ok).length}/${T.length} gagnés</div><div>Depuis le lancement<b class="${A&&A.gain>0?'pos':A&&A.gain<0?'neg':''}">${A&&A.paris?eur(A.gain):'–'}</b>${A?`${A.gagnes}/${A.paris} gagnés`:'0 pari'}</div></div>
+ <p class="note" style="margin:10px 0 0">Joué quand le modèle voit le nul plus probable que le bookmaker. ${TNUL_TXT}</p></div>`}
 function renderRes(){const R=D.resultats,el=$('#resv');if(!R||!R.matchs||!R.matchs.length){el.innerHTML=liveHTML()+'<p class="note">Les résultats apparaîtront après la prochaine mise à jour (0h ou 12h).</p>';return}
  let days=[addD(D.date_ref,-1),addD(D.date_ref,-2)],old=false;
  if(R.matchs.some(e=>e.date===D.date_ref))days.unshift(D.date_ref);
  if(!R.matchs.some(e=>days.includes(e.date))){days=[...new Set(R.matchs.map(e=>e.date))].sort().reverse().slice(0,2);old=true}
  const M=R.matchs.filter(e=>days.includes(e.date)),comps=Object.keys(COMP).filter(c=>M.some(e=>e.comp===c));if(!['all','fav',...comps].includes(RC))RC='all';
- const L=M.filter(e=>RC==='all'||(RC==='fav'?matchFav(e):e.comp===RC)),T=aggR(L),rg=R.regle,dn=d=>d===D.date_ref?"Aujourd'hui":d===addD(D.date_ref,-1)?'Hier':d===addD(D.date_ref,-2)?'Avant-hier':dShort(d);
+ const L=M.filter(e=>RC==='all'||(RC==='fav'?matchFav(e):e.comp===RC)),T=aggR(L),rg=R.regle,G=R.global,dn=d=>d===D.date_ref?"Aujourd'hui":d===addD(D.date_ref,-1)?'Hier':d===addD(D.date_ref,-2)?'Avant-hier':dShort(d);
  const LT=Object.keys(LVL).map(k=>[k,aggR(L,k)]),tot=LT.reduce((a,[,x])=>a+x.g,0);
  let h=liveHTML()+(old?`<p class="note" style="margin:0 0 12px">Pas de match hier ni avant-hier : voici les 2 derniers jours de matchs.</p>`:'')+
  `<div class="blk"><h3>💶 Récap ${days.length>2?'des 3 derniers jours':days.map(dn).reverse().join(' + ').toLowerCase()} <span>${MATCH_STAKE} € par match</span></h3>
  <div class="lv3" style="margin:0">${LT.map(([k,x])=>`<div><small>${LVL[k][0]} ${LVL[k][1]}</small><b class="${x.g>0?'pos':x.g<0?'neg':''}">${eur(x.g)}</b><small>${STAKE[k]} € · ${x.w}/${x.p} gagnés${x.r?` · ${x.r} remb.`:''}</small></div>`).join('')}</div>
  <p class="note" style="margin:10px 0 0">Mises par match : 🛡️ 12 € · ⚖️ 5 € · 🔥 3 €. Les 3 ensemble : <b class="${tot>0?'pos':tot<0?'neg':''}">${eur(tot)}</b> pour ${Math.round(LT.reduce((a,[,x])=>a+x.m,0)).toLocaleString('fr-FR')} € misés.</p></div>
+ ${tnulRecap(L,G)}
  <div class="pills">${['all','fav',...comps].map(c=>`<button class="pill ${c===RC?'on':''}" data-rc="${c}">${c==='all'?'Toutes':c==='fav'?IC.star+'Favoris':clogo(c,18)+esc(COMP[c])}</button>`).join('')}</div>`;
  h+=days.filter(d=>L.some(e=>e.date===d)).map(d=>{const g=L.filter(e=>e.date===d),x=aggR(g),lv=Object.keys(LVL).map(k=>{const y=aggR(g,k);return `<span>${LVL[k][0]} ${y.w}/${y.p} · <b class="${y.g>0?'pos':y.g<0?'neg':''}">${eur(y.g)}</b></span>`}).join('');
   return `<div class="grp"><h2>${esc(dn(d))}</h2><span>${x.n} match${x.n>1?'s':''}</span></div><div class="dlv">${lv}</div>`+g.map(resRowR).join('')}).join('')||'<p class="note">Aucun match pour ce filtre.</p>';

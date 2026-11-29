@@ -126,6 +126,20 @@ def choose(lh, la, rho, cotes=None, dom="", ext=""):
     return {k: out[k] for k in ("prudent", "equilibre", "risque")}
 
 
+def test_nul(m):
+    """Pari test : match nul en Premier League quand le modèle le voit plus probable que le bookmaker.
+    Sur 2 saisons de tests (analyse.py, S4) : +16,7 % sur 290 paris, positif les deux saisons — à confirmer."""
+    try:
+        if m.get("comp") != "E0":
+            return None
+        c, q, p = (m.get("cotes") or {}).get("d"), (m.get("marche") or {}).get("1N2", [None] * 3)[1], m["p"]["N"]
+        if c and c > 1 and q and p > q:
+            return {"p": round(p, 4), "q": round(q, 4), "cote": round(float(c), 2)}
+    except (KeyError, TypeError, IndexError):
+        pass
+    return None
+
+
 def fit_lambdas(p1, p2, rho=0.0):
     """Retrouve (lh, la) à partir des probabilités 1 et 2 (vieilles entrées de l'archive)."""
     def loss(x):

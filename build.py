@@ -347,6 +347,9 @@ def main():
     for m in out["matchs"]:
         try:
             m["paris3"] = paris3.choose(m["lh"], m["la"], rhos.get(m["comp"], rho_eu), m.get("cotes"), m["dom"], m["ext"])
+            tn = paris3.test_nul(m)
+            if tn:
+                m["test_nul"] = tn
         except Exception as e:
             log.warning("paris3 %s : %s", m.get("id"), e)
 

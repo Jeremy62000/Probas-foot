@@ -79,6 +79,8 @@ def _entry(m, src):
          "pari": choose_bet(p, m.get("cotes")), "src": src}
     if m.get("paris3"):
         e["paris3"] = m["paris3"]
+    if m.get("test_nul"):
+        e["test_nul"] = m["test_nul"]
     if m.get("lh"):
         e["lh"], e["la"] = round(m["lh"], 3), round(m["la"], 3)
     for k in ("tournoi", "code_dom", "code_ext", "logo_dom", "logo_ext"):
@@ -195,6 +197,9 @@ def _score(e):
             ok = paris3.grade(b["k"], h, a)
             P[lvl] = dict(b, ok=ok, gain=0.0 if ok is None else round(MISE * (b["cote"] - 1) if ok else -MISE, 2))
         out["paris3"] = P
+    if e.get("test_nul"):
+        t = e["test_nul"]
+        out["test_nul"] = dict(t, ok=h == a, gain=round(MISE * (t["cote"] - 1) if h == a else -MISE, 2))
     return out
 
 
@@ -214,6 +219,9 @@ def summary(h, today):
             out[lvl] = {"paris": len(joues), "gagnes": sum(b["ok"] for b in joues), "rembourses": len(B) - len(joues),
                         "mise": MISE * len(joues), "gain": round(sum(b["gain"] for b in B), 2),
                         "cote_moy": round(sum(b["cote"] for b in joues) / len(joues), 2) if joues else None}
+        T = [e["test_nul"] for e in L if e.get("test_nul")]
+        out["test_nul"] = {"paris": len(T), "gagnes": sum(t["ok"] for t in T), "mise": MISE * len(T),
+                           "gain": round(sum(t["gain"] for t in T), 2)}
         return out
     return {"jours": JOURS, "regle": {"p_min": P_MIN, "cote_min": COTE_MIN, "mise": MISE, "marge": 1 - MARGE},
             "matchs": recent, "total_14j": agg(recent),
