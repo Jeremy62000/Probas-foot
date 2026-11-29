@@ -4,6 +4,17 @@ Site d'analyse de matchs : probabilités de chaque pari, calculées uniquement a
 et des simulations (aucune IA). Couverture : Premier League, LaLiga, Serie A, Bundesliga, Ligue 1
 et sélections nationales. Coût : 0 €, sans clé API.
 
+## Nouveautés
+
+- **Coupes d'Europe** (Ligue des champions, Ligue Europa, Ligue Conférence) : calendrier ESPN + classement Elo
+  commun à 587 clubs européens (championnats nationaux + matchs européens sur 3 saisons). Les matchs
+  apparaissent dès qu'ils sont à moins de 10 jours.
+- **Avantage du terrain propre à chaque équipe** et mémoire plus longue (365 jours) : retenus parce qu'ils
+  améliorent les prévisions sur la saison 2025-26 (log loss 0,9996 → 0,9967 sur 1 752 matchs).
+- **Séries, bilans domicile/extérieur, confrontations** : affichés sur chaque match, mais pas utilisés dans le
+  calcul. Testés sur 2025-26, ils dégradaient les prévisions (forme sur 5 matchs : 1,0024 ; confrontations : 1,0004).
+- **Site simplifié** : chaque match est résumé en phrases (favori, buts attendus, pari le plus probable).
+
 ## Mise en ligne (10 minutes, une seule fois, depuis un ordinateur)
 
 1. Crée un compte sur github.com, puis **New repository** : nom `probas-foot`, **Public**, coche « Add a README ».
