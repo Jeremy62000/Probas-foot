@@ -90,6 +90,27 @@ def evaluate(recs):
                 row["cote_moy"] = round(float(np.mean([x[2] for x in wo])), 3)
         seuils.append(row)
     res["seuils"] = seuils
+    # période couverte, 30 derniers jours, réussite par type de pari (lecture simple sur le site)
+    dates = sorted(r["date"] for r in recs if r.get("date"))
+    if dates:
+        res["periode"] = {"debut": dates[0], "fin": dates[-1]}
+        lim = str((pd.Timestamp(dates[-1]) - pd.Timedelta(days=30)).date())
+        rec30 = [r for r in recs if r.get("date", "") >= lim]
+        s30 = [(r["p"][k], fn(r["hg"], r["ag"])) for r in rec30 for k, fn in OUTCOMES.items() if r["p"][k] >= 0.7]
+        f30 = [int(np.argmax([r["p"]["1"], r["p"]["N"], r["p"]["2"]])) ==
+               (0 if r["hg"] > r["ag"] else (1 if r["hg"] == r["ag"] else 2)) for r in rec30]
+        res["recent"] = {"depuis": lim, "matchs": len(rec30), "n70": len(s30),
+                         "reussite70": round(float(np.mean([x[1] for x in s30])), 4) if s30 else None,
+                         "predit70": round(float(np.mean([x[0] for x in s30])), 4) if s30 else None,
+                         "favori_ok": round(float(np.mean(f30)), 4) if f30 else None}
+    TYPES = {"res": ["1", "N", "2", "1N", "N2", "12"], "buts": ["o15", "o25", "o35", "u25", "u35", "dom_o05", "ext_o05"],
+             "btts": ["btts_oui", "btts_non"]}
+    res["par_type"] = {}
+    for t, ks in TYPES.items():
+        s = [(r["p"][k], OUTCOMES[k](r["hg"], r["ag"])) for r in recs for k in ks if r["p"][k] >= 0.7]
+        if s:
+            res["par_type"][t] = {"n": len(s), "reussite": round(float(np.mean([x[1] for x in s])), 4),
+                                  "predit": round(float(np.mean([x[0] for x in s])), 4)}
     val = [x for x in sel if x[2] and x[2] > 1 and x[0] * x[2] > 1.05]
     if val:
         res["value"] = {"n": len(val), "roi": round(float(np.mean([(x[2] - 1) if x[1] else -1 for x in val])), 4)}
@@ -180,10 +201,11 @@ def main():
             evs = espn_leagues.events(div, today.date())
             ids = espn_leagues.team_map(evs, cur_teams)
             est, up = espn_leagues.season_stats(evs, ids), espn_leagues.upcoming(evs, ids, today.date())
+            disp = espn_leagues.dispersion(evs)
             log.info("%s ESPN : %d matchs, stats pour %d équipes, %d matchs à venir", div, len(evs), len(est), len(up))
         except Exception as e:
             log.warning("%s ESPN indisponible : %s", div, e)
-            est, up = {}, []
+            est, up, disp = {}, [], {}
         for t, c in cards.items():
             c["stats"].update(est.get(t, {}))
             cal = []
@@ -212,7 +234,7 @@ def main():
             "xg_part": round(p["xg_share"], 3), "classement": sim, "matchs_restants": n_rest,
             "derniere_journee": data[data.season == cur].date.max().strftime("%Y-%m-%d")
             if (data.season == cur).any() else None,
-            "equipes": cards,
+            "equipes": cards, "disp": disp,
         }
         out["matchs"] += matchs
         if not args.no_backtest:
@@ -276,6 +298,7 @@ def main():
 
     try:
         out["comp_logos"] = logos.fetch_remote(europe.comp_logos(), "comp", 96)
+        out["comp_logos"].update(logos.ligue1())
     except Exception as e:
         log.warning("logos des compétitions indisponibles : %s", e)
         out["comp_logos"] = {}

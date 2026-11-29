@@ -100,3 +100,22 @@ def upcoming(evs, ids, today):
         if h and a:
             out.append((e["date"], e["heure"], h, a))
     return sorted(out)
+
+
+def dispersion(evs):
+    """Variance / moyenne des corners, tirs cadrés et cartons jaunes (par match et par équipe).
+
+    Ces chiffres sont toujours > 1 : on utilise une loi binomiale négative plutôt que Poisson
+    pour ne pas surestimer les paris « plus de / moins de » sur ces statistiques.
+    """
+    out = {}
+    for k in ("corners", "cadres", "jaunes"):
+        tot, eq = [], []
+        for e in evs:
+            if e.get("done") and k in (e.get("h_st") or {}) and k in (e.get("a_st") or {}):
+                tot.append(e["h_st"][k] + e["a_st"][k]); eq += [e["h_st"][k], e["a_st"][k]]
+        if len(tot) >= 30:
+            out[k] = {"moy": round(float(np.mean(tot)), 2),
+                      "tot": round(max(1.0, float(np.var(tot) / np.mean(tot))), 3),
+                      "eq": round(max(1.0, float(np.var(eq) / np.mean(eq))), 3)}
+    return out

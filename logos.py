@@ -97,3 +97,41 @@ def fetch_remote(items: dict, sub: str, size: int = 128) -> dict:
                 continue
         out[key] = f"logos/{sub}/{dest.name}"
     return out
+
+
+LIGUE1_URL = "https://fr.wikipedia.org/wiki/Special:FilePath/Logo_Ligue_1_2024.svg?width=400"
+
+
+def ligue1() -> dict:
+    """Logo actuel de la Ligue 1 (monogramme « L1 » de 2024), en noir et en blanc.
+
+    Seule la partie haute (le monogramme) est gardée : le mot « LIGUE 1 » serait illisible en petit.
+    """
+    try:
+        import io
+        import numpy as np
+        from PIL import Image
+        raw = sources._get(LIGUE1_URL, 24 * 30, {"User-Agent": "ProbasFoot/1.0 (site d'analyse de matchs)"})
+        im = Image.open(io.BytesIO(raw)).convert("RGBA")
+        a = np.array(im)[:, :, 3]
+        rows = np.where(a.max(axis=1) > 40)[0]
+        top = rows[0]
+        gap = np.where(np.diff(rows) > 3)[0]  # premier espace vide entre le monogramme et le texte
+        bottom = rows[gap[0]] if len(gap) else rows[-1]
+        cols = np.where(a[top:bottom + 1].max(axis=0) > 40)[0]
+        im = im.crop((cols[0], top, cols[-1] + 1, bottom + 1))
+        side = max(im.size)
+        sq = Image.new("RGBA", (side, side), (0, 0, 0, 0))
+        sq.paste(im, ((side - im.size[0]) // 2, (side - im.size[1]) // 2))
+        sq.thumbnail((96, 96))
+        alpha = sq.getchannel("A")
+        folder = OUT / "comp"
+        folder.mkdir(parents=True, exist_ok=True)
+        for name, col in (("f1-l1.png", (17, 18, 20)), ("f1-l1-dark.png", (244, 244, 246))):
+            out = Image.new("RGBA", sq.size, col + (0,))
+            out.putalpha(alpha)
+            out.save(folder / name, optimize=True)
+        return {"F1": "logos/comp/f1-l1.png", "F1-dark": "logos/comp/f1-l1-dark.png"}
+    except Exception as e:
+        log.warning("logo Ligue 1 indisponible : %s", e)
+        return {}

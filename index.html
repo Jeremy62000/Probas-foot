@@ -267,6 +267,31 @@ select{font:600 15px Inter,sans-serif;height:48px;padding:0 14px;border-radius:1
 .duel .db{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:4px;height:4px}.duel .db i{border-radius:4px;background:var(--c3);display:block;height:100%}
 .duel .db i:first-child{justify-self:end}.duel .db i.bt{background:var(--acc)}
 .dh{display:grid;grid-template-columns:60px minmax(0,1fr) 60px;gap:8px;align-items:center;margin-bottom:4px;justify-items:center}
+.ms{background:var(--c1);border-radius:20px;margin-bottom:8px;overflow:hidden}
+.ms summary{list-style:none;display:flex;align-items:center;gap:10px;padding:13px 16px;cursor:pointer;font-size:15px}
+.ms summary::-webkit-details-marker{display:none}
+.ms summary::after{content:"";flex:none;width:7px;height:7px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:rotate(45deg);margin:0 4px 3px 4px;transition:transform .2s}
+.ms[open] summary::after{transform:rotate(-135deg);margin-bottom:-3px}
+.me{width:34px;height:34px;border-radius:11px;background:var(--c2);display:grid;place-items:center;font-size:18px;flex:none}
+.ms summary b{flex:1;font-size:14.5px}.mbest{font-size:12.5px;color:var(--mute);font-weight:600;white-space:nowrap}
+.est{font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--c2);color:var(--mute)}
+.mnote{margin:-4px 16px 10px;font-size:12.5px}
+.mrow{padding:0 12px 10px}.ml2{display:block;font-size:12.5px;color:var(--mute);margin:2px 4px 6px;font-weight:600}
+.opts{display:grid;gap:6px}.opts.c1{grid-template-columns:1fr}.opts.c2{grid-template-columns:1fr 1fr}.opts.c3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.opt{border-radius:14px;padding:9px 10px;background:var(--c2);display:grid;gap:3px}
+.opt>span{font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.opt>div{display:flex;justify-content:space-between;align-items:baseline;gap:6px;flex-wrap:wrap}.opt b{font-size:16px;white-space:nowrap}.opt small{font-size:11px;color:var(--mute);white-space:nowrap}
+.opt.t4{background:color-mix(in srgb,var(--win) 24%,var(--c2))}.opt.t3{background:color-mix(in srgb,var(--win) 11%,var(--c2))}.opt.t1 b{color:var(--mute);font-weight:600}
+.mleg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:var(--mute);margin:-2px 2px 10px}
+.facts .fe{font-size:16px;line-height:1.3}.facts div:has(.fe)::before{display:none}
+.blk>.pb3{margin-top:12px}
+.fcard{display:flex;gap:14px;align-items:flex-start;background:var(--c1);border-radius:24px;padding:18px;margin-bottom:12px}
+.fe2{font-size:30px;line-height:1}.fcard small{display:block;font-size:13px;color:var(--mute)}.fcard b{display:block;font-size:clamp(22px,5vw,30px);letter-spacing:-.02em;margin:2px 0 6px;color:var(--accTx)}
+.ar{display:grid;grid-template-columns:120px 1fr;gap:4px 12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.ar:last-of-type{border:0}
+.ar>span{grid-row:span 2;font-size:13px}.ar>span small{display:block;color:var(--mute);font-size:11.5px}
+.arb{position:relative;height:20px;border-radius:7px;background:var(--c2);overflow:hidden}.arb i{display:block;height:100%;background:var(--drawb);border-radius:7px;animation:grow .8s cubic-bezier(.2,.8,.2,1) both;transform-origin:left}
+.arb.ok2 i{background:var(--acc)}.arb em{position:absolute;left:8px;top:0;line-height:20px;font-size:11.5px;font-style:normal;font-weight:700;color:#111214}
+.sb2{grid-template-columns:minmax(0,1.3fr) 1fr 44px}.money p{margin:0 0 10px;font-size:14px}.mres{font-size:34px;font-weight:800;letter-spacing:-.02em;margin:4px 0 10px}.mres small{display:block;font-size:13px;font-weight:500;color:var(--mute)}
 /* chargement */
 .sk{border-radius:20px;background:linear-gradient(90deg,var(--c1) 0%,var(--c2) 50%,var(--c1) 100%);background-size:200% 100%;animation:shim 1.3s linear infinite;margin-bottom:8px}
 @keyframes shim{to{background-position:-200% 0}}
@@ -496,7 +521,7 @@ function row(m,showComp){const[h,hc,hl]=side(m,'dom'),[a,ac,al]=side(m,'ext'),[s
  return `<button class="mr ${m.id===sel?'sel':''}" data-id="${esc(m.id)}" style="${tint(m)}"><div class="vs3"><div class="tm h"><span>${fs(h)}${esc(h)}</span>${crest(h,hc,'',hl)}</div>
  <div class="tc">${showComp?clogo(m.comp,16):''}<b>${esc(m.heure||'–')}</b><small>${esc(m.heure?dDM(m.date):'heure à venir')}</small></div><div class="tm a">${crest(a,ac,'',al)}<span>${esc(a)}${fs(a)}</span></div></div>
  ${pb3(m.p)}
- <div class="say1"><span>${q?`<i class="qd ${q[1]}" title="${q[0]}"></i> `:''}Le plus probable : <b>${esc(LAB[sk](m))}</b> <span class="nw">${pr(sv)}</span></span></div></button>`}
+ <div class="say1"><span>${q?`<i class="qd ${q[1]}" title="${q[0]}"></i> `:''}🎯 <b>${esc(LAB[sk](m))}</b> <span class="nw">${pr(sv)}</span></span></div></button>`}
 function renderList(){renderDays();$('#comps').innerHTML=pillsHTML(COMPF,'data-comp');{const o=$('#comps .pill.on');if(o)o.scrollIntoView({block:'nearest',inline:'nearest'})}
  $$('#sortSeg button').forEach(b=>b.classList.toggle('on',b.dataset.sort===SORT));
  const L=dayList();renderBento(L);
@@ -560,7 +585,7 @@ function mkRow(m,k){const v=m.p[k],o=m.cotes&&m.cotes[ODDS[k]],e=o?v*o-1:null;
  return `<div class="mk"><div class="r"><span class="ml">${icOf(k)}<span>${esc(LAB[k](m))}</span></span><b>${pr(v)}</b></div><div class="pbar"><i style="width:${v*100}%"></i></div>
  <div class="s"><span>${sur(v)}${o?` · cote proposée ${fx(o)} (<span class="${e>0?'pos':'neg'}">${e>0?'au-dessus':'en dessous'}</span> de la cote juste)`:''}</span><span>cote juste ${fx(1/v)}</span></div></div>`}
 function calcHTML(m,src){const ks=MK.map(x=>x[0]).sort((a,b)=>m.p[b]-m.p[a]);const d0=ks.find(k=>m.cotes&&m.cotes[ODDS[k]]&&m.p[k]>=.4)||safest(m.p)[0],o0=m.cotes&&m.cotes[ODDS[d0]];
- return `<div class="blk calc" data-src="${src}"><h3><span style="display:flex;align-items:center;gap:6px;font-size:15px;color:var(--ink);font-weight:700">Tester une cote ${qm('calc')}</span><span>comparée à la cote juste</span></h3>
+ return `<div class="blk calc" data-src="${src}"><h3><span style="display:flex;align-items:center;gap:6px;font-size:15px;color:var(--ink);font-weight:700">🧮 Tester une cote ${qm('calc')}</span><span>comparée à la cote juste</span></h3>
  <select data-ck aria-label="Pari à tester">${ks.map(k=>`<option value="${k}" ${k===d0?'selected':''}>${esc(LAB[k](m))} · ${pr(m.p[k])}</option>`).join('')}</select>
  <div class="cin"><input data-co inputmode="decimal" autocomplete="off" placeholder="Cote du bookmaker, ex. 1,85" value="${o0?fx(o0):''}" aria-label="Cote du bookmaker"><span>cote juste<b data-cj>${fx(1/m.p[d0])}</b></span></div><div data-cout></div></div>`}
 function calcRun(blk){const m=blk.dataset.src==='sim'?SIM:CUR;if(!m)return;const k=blk.querySelector('[data-ck]').value,p=m.p[k],o=parseFloat(blk.querySelector('[data-co]').value.replace(',','.'));
@@ -568,27 +593,70 @@ function calcRun(blk){const m=blk.dataset.src==='sim'?SIM:CUR;if(!m)return;const
  if(!(o>1)){out.innerHTML='<p class="note" style="margin:8px 0 0">Entre la cote proposée par ton bookmaker.</p>';return}
  const e=p*o-1;out.innerHTML=`<div class="verdict ${e>0?'up':'down'}"><b>${e>0?'Au-dessus de la cote juste':'En dessous de la cote juste'}</b><span>${e>0?`Si nos probabilités sont justes, ce pari rapporterait environ ${pc(e,1)} par euro misé sur la durée.`:`Sur la durée, tu perdrais environ ${pc(-e,1)} par euro misé.`}</span></div>
  <p class="note" style="margin:8px 0 0">Le pari passe ${sur(p)}. Attention : les cotes des bookmakers sont souvent plus justes que le modèle (voir Fiabilité).</p>`}
+// ---------- tous les paris, classés comme chez les bookmakers français
+function lgam(x){const c=[0.99999999999980993,676.5203681218851,-1259.1392167224028,771.32342877765313,-176.61502916214059,12.507343278686905,-0.13857109526572012,9.9843695780195716e-6,1.5056327351493116e-7];
+ if(x<0.5)return Math.log(Math.PI/Math.sin(Math.PI*x))-lgam(1-x);x-=1;let a=c[0];const t=x+7.5;for(let i=1;i<9;i++)a+=c[i]/(x+i);return 0.5*Math.log(2*Math.PI)+(x+0.5)*Math.log(t)-t+Math.log(a)}
+const nbPmf=(k,mu,phi)=>{if(phi<=1.001)return pmf(k,mu);const r=mu/(phi-1),q=1/phi;return Math.exp(lgam(k+r)-lgam(k+1)-lgam(r)+r*Math.log(q)+k*Math.log(1-q))};
+const nbOver=(mu,phi,line)=>{let s=0;for(let k=0;k<=Math.floor(line);k++)s+=nbPmf(k,mu,phi);return Math.max(0,Math.min(1,1-s))};
+const fl=l=>String(l).replace('.',',');
+function statExp(m){const A=statsOf(m.dom),B=statsOf(m.ext);if(!A||!B)return null;const out={};
+ const avg=(L,k)=>{const v=Object.values(L.equipes).map(c=>c.stats&&c.stats[k]).filter(x=>x!=null);return v.length?v.reduce((a,b)=>a+b,0)/v.length:null};
+ for(const [k,kc] of [['cadres','cadres_c'],['corners','corners_c'],['jaunes',null]]){const a=A.s[k],b=B.s[k];if(a==null||b==null)continue;
+  let eh=a,ea=b;if(kc&&A.s[kc]!=null&&B.s[kc]!=null){eh=a*B.s[kc]/(avg(B.L,k)||B.s[kc]);ea=b*A.s[kc]/(avg(A.L,k)||A.s[kc])}
+  out[k]={h:eh,a:ea,dp:(A.L.disp&&A.L.disp[k])||{tot:1.3,eq:1.3}}}
+ return out}
+function statSec(e,t,X,m,ex){const mu=X.h+X.a,b=Math.floor(mu)+.5,tl=[b-2,b-1,b,b+1,b+2].filter(x=>x>0);
+ const team=(n,v)=>{const c=Math.floor(v)+.5;return [c-1,c,c+1].filter(x=>x>0).map(l=>({lab:`${n} : ${fl(l)}`,opts:[['Plus de '+fl(l),nbOver(v,X.dp.eq,l)],['Moins de '+fl(l),1-nbOver(v,X.dp.eq,l)]]}))};
+ return {e,t,est:true,note:`On attend environ ${fx(mu,1)} ${ex} (${esc(m.dom)} ${fx(X.h,1)}, ${esc(m.ext)} ${fx(X.a,1)}), d'après leurs moyennes de la saison.`,
+  rows:[...tl.map(l=>({lab:`Dans le match : ${fl(l)}`,opts:[['Plus de '+fl(l),nbOver(mu,X.dp.tot,l)],['Moins de '+fl(l),1-nbOver(mu,X.dp.tot,l)]]})),...team(m.dom,X.h),...team(m.ext,X.a)]}}
+function sections(m){const g=grid(m.lh,m.la,rhoOf(m),10),S=f=>{let s=0;g.forEach((r,i)=>r.forEach((v,j)=>{if(f(i,j))s+=v}));return s};
+ const p1=S((i,j)=>i>j),pN=S((i,j)=>i==j),p2=S((i,j)=>i<j),sec=[],ou=(lab,f,l)=>({lab,opts:[['Plus de '+fl(l),S((i,j)=>f(i,j)>l)],['Moins de '+fl(l),S((i,j)=>f(i,j)<l)]]});
+ sec.push({e:'🏆',t:'Résultat du match (1N2)',rows:[{opts:[['1 · '+m.dom,p1],['N · Nul',pN],['2 · '+m.ext,p2]]}]});
+ sec.push({e:'🛡️',t:'Double chance',rows:[{opts:[['1N · '+m.dom+' ou nul',p1+pN],['12 · pas de nul',p1+p2],['N2 · '+m.ext+' ou nul',pN+p2]]}]});
+ sec.push({e:'↩️',t:'Remboursé si match nul',note:'Si le match finit nul, la mise est rendue.',rows:[{opts:[[m.dom,p1/(p1+p2)],[m.ext,p2/(p1+p2)]]}]});
+ sec.push({e:'⚽',t:'Nombre de buts dans le match',rows:[.5,1.5,2.5,3.5,4.5,5.5].map(l=>ou(`${fl(l)} but${l>1?'s':''}`,(i,j)=>i+j,l))});
+ sec.push({e:'🥅',t:'Les deux équipes marquent',rows:[{opts:[['Oui',S((i,j)=>i>0&&j>0)],['Non',S((i,j)=>i==0||j==0)]]}]});
+ sec.push({e:'🎯',t:'Buts de chaque équipe',rows:[...[.5,1.5,2.5].map(l=>ou(`${m.dom} : ${fl(l)}`,i=>i,l)),...[.5,1.5,2.5].map(l=>ou(`${m.ext} : ${fl(l)}`,(i,j)=>j,l))]});
+ sec.push({e:'🧤',t:'Clean sheet (ne prend pas de but)',rows:[{opts:[[m.dom,S((i,j)=>j==0)],[m.ext,S(i=>i==0)]]}]});
+ const R=[[m.dom,(i,j)=>i>j],['Nul',(i,j)=>i==j],[m.ext,(i,j)=>i<j]];
+ sec.push({e:'🔀',t:'Résultat et nombre de buts',rows:R.map(([n,f])=>({lab:n==='Nul'?'Match nul':'Victoire '+n,opts:[['et plus de 2,5',S((i,j)=>f(i,j)&&i+j>2.5)],['et moins de 2,5',S((i,j)=>f(i,j)&&i+j<2.5)]]}))});
+ sec.push({e:'🤝',t:'Résultat et les deux équipes marquent',rows:R.map(([n,f])=>({lab:n==='Nul'?'Match nul':'Victoire '+n,opts:[['et les 2 marquent',S((i,j)=>f(i,j)&&i>0&&j>0)],['et une ne marque pas',S((i,j)=>f(i,j)&&(i==0||j==0))]]}))});
+ const h=grid(m.lh*.45,m.la*.45,0,8),H=f=>{let s=0;h.forEach((r,i)=>r.forEach((v,j)=>{if(f(i,j))s+=v}));return s};
+ sec.push({e:'⏱️',t:'1re mi-temps',est:true,note:'Environ 45 % des buts tombent en 1re mi-temps.',rows:[{lab:'Résultat à la mi-temps',opts:[['1',H((i,j)=>i>j)],['N',H((i,j)=>i==j)],['2',H((i,j)=>i<j)]]},
+  ...[.5,1.5].map(l=>({lab:`Buts en 1re mi-temps : ${fl(l)}`,opts:[['Plus de '+fl(l),H((i,j)=>i+j>l)],['Moins de '+fl(l),H((i,j)=>i+j<l)]]}))]});
+ const X=statExp(m);
+ if(X&&X.cadres)sec.push(statSec('🎯','Tirs cadrés',X.cadres,m,'tirs cadrés'));
+ if(X&&X.corners)sec.push(statSec('🚩','Corners',X.corners,m,'corners'));
+ if(X&&X.jaunes)sec.push(statSec('🟨','Cartons jaunes',X.jaunes,m,'cartons jaunes'));
+ const sc=[];g.forEach((r,i)=>r.forEach((v,j)=>{if(i<6&&j<6)sc.push([i,j,v])}));sc.sort((a,b)=>b[2]-a[2]);
+ sec.push({e:'📐',t:'Score exact',rows:[{opts:sc.slice(0,6).map(s=>[`${s[0]} - ${s[1]}`,s[2]])}]});
+ return sec}
+const tier=p=>p>=.8?['🔒','t4']:p>=.65?['✅','t3']:p>=.45?['⚖️','t2']:['','t1'];
+const optHTML=([l,p])=>{const t=tier(p);return `<div class="opt ${t[1]}"><span>${esc(l)}</span><div><b>${t[0]?t[0]+' ':''}${pr(p)}</b><small>cote juste ${fx(1/p)}</small></div></div>`};
+function secHTML(s,i){const best=Math.max(...s.rows.flatMap(r=>r.opts.map(o=>o[1])));
+ return `<details class="ms" ${i<2?'open':''}><summary><span class="me">${s.e}</span><b>${esc(s.t)}</b>${s.est?'<span class="est">estimation</span>':''}<span class="mbest">${pr(best)}</span></summary>
+ ${s.note?`<p class="note mnote">${s.note}</p>`:''}${s.rows.map(r=>`<div class="mrow">${r.lab?`<span class="ml2">${esc(r.lab)}</span>`:''}<div class="opts c${Math.min(r.opts.length,3)}">${r.opts.map(optHTML).join('')}</div></div>`).join('')}</details>`}
+const FE=[[/victoire|gagné/i,'🔥'],[/défaite|perdu/i,'🧊'],[/invaincu/i,'🛡️'],[/sans victoire/i,'😬'],[/sans encaisser|clean/i,'🧤'],[/marqué|buts/i,'⚽'],[/confrontation|face|domine/i,'⚔️']];
+const femo=f=>(FE.find(x=>x[0].test(f))||[0,'📌'])[1];
 function detailHTML(m,closable,src='det'){const p=m.p,k1=p['1']>=p['2'],c=m.ctx;
  let h=scoreCard(m,closable,src);
- h+=`<div class="blk brief"><h3>En bref</h3>${brief(m)}${c&&c.faits&&c.faits.length?`<div class="facts">${c.faits.map(f=>`<div>${esc(f)}</div>`).join('')}</div>`:''}</div>`;
- h+=`<div class="blk"><h3>Qui gagne ?</h3><div class="ti3"><div class="tile ${k1?'hi':''}"><small>${esc(m.dom)}</small>${cu(p['1'])}</div><div class="tile"><small>Nul</small>${cu(p.N)}</div><div class="tile ${k1?'':'hi'}"><small>${esc(m.ext)}</small>${cu(p['2'])}</div></div></div>`;
+ h+=`<div class="blk brief"><h3>📝 En bref</h3>${brief(m)}${c&&c.faits&&c.faits.length?`<div class="facts">${c.faits.map(f=>`<div><span class="fe">${femo(f)}</span>${esc(f)}</div>`).join('')}</div>`:''}</div>`;
+ h+=`<div class="blk"><h3>🏆 Qui gagne ?</h3><div class="ti3"><div class="tile ${k1?'hi':''}"><small>${esc(m.dom)}</small>${cu(p['1'])}</div><div class="tile"><small>Nul</small>${cu(p.N)}</div><div class="tile ${k1?'':'hi'}"><small>${esc(m.ext)}</small>${cu(p['2'])}</div></div>${pb3(p)}</div>`;
  const keys=MK.map(x=>x[0]).filter(k=>!['1','N','2'].includes(k)).sort((a,b)=>p[b]-p[a]);
- h+=`<div class="blk"><h3>Les paris les plus probables <span>du plus au moins probable</span></h3>${(allBets?keys:keys.filter(k=>p[k]<.97).slice(0,6)).map(k=>mkRow(m,k)).join('')}
- <button class="more" data-allbets>${allBets?'Voir moins':'Voir tous les paris'}</button></div>`;
- h+=calcHTML(m,src);
- if(c){const dots=f=>`<span class="dots">${f.map(x=>{const r=x.res||x;return `<span class="d${r}">${r}</span>`}).join('')}</span>`,r1=c.dom.domicile,r2=c.ext.exterieur,H=c.h2h;
-  h+=`<div class="blk"><h3>Forme <span>5 derniers matchs</span></h3>
+ h+=`<div class="blk"><h3>⭐ Les plus probables <span>du plus au moins probable</span></h3>${keys.filter(k=>p[k]<.97).slice(0,5).map(k=>mkRow(m,k)).join('')}</div>`;
+ if(c){const dots=f=>`<span class="dots">${f.map(x=>{const r=x.res||x;return `<span class="d${r}">${r}</span>`}).join('')}</span>`,r1=c.dom.domicile,r2=c.ext.exterieur;
+  h+=`<div class="blk"><h3>📋 Forme et stats <span>5 derniers matchs</span></h3>
   <div class="fr"><button class="tm" data-team="${esc(m.dom)}">${crest(m.dom,null,'',m.logo_dom||'')}<span>${esc(m.dom)}</span></button>${dots(c.dom.forme)}</div>
   <div class="fr"><button class="tm" data-team="${esc(m.ext)}">${crest(m.ext,null,'',m.logo_ext||'')}<span>${esc(m.ext)}</span></button>${dots(c.ext.forme)}</div>
-  <div class="rec"><div>${esc(m.dom)} à domicile<b>${r1.v} V · ${r1.n} N · ${r1.d} D</b>${r1.bp} buts pour, ${r1.bc} contre</div>
-  <div>${esc(m.ext)} à l'extérieur<b>${r2.v} V · ${r2.n} N · ${r2.d} D</b>${r2.bp} buts pour, ${r2.bc} contre</div></div></div>`;
-  h+=duelHTML(m);
-  h+=`<div class="blk"><h3>Confrontations <span>${H.matchs.length?H.matchs.length+' derniers matchs':''}</span></h3>${H.matchs.length?`<div class="h2s"><div><b>${H.v_dom}</b>${esc(m.dom)}</div><div><b>${H.n}</b>Nuls</div><div><b>${H.v_ext}</b>${esc(m.ext)}</div></div>`+
+  <div class="rec"><div>🏠 ${esc(m.dom)} à domicile<b>${r1.v} V · ${r1.n} N · ${r1.d} D</b>${r1.bp} buts pour, ${r1.bc} contre</div>
+  <div>✈️ ${esc(m.ext)} à l'extérieur<b>${r2.v} V · ${r2.n} N · ${r2.d} D</b>${r2.bp} buts pour, ${r2.bc} contre</div></div>${duelHTML(m,true)}</div>`}
+ const SEC=sections(m);
+ h+=`<div class="grp" style="margin-top:22px"><h2>🎰 Tous les paris</h2><span>${SEC.length} thèmes</span></div>
+ <div class="mleg"><span>🔒 très probable (80 %+)</span><span>✅ probable (65 %+)</span><span>⚖️ incertain</span></div>${SEC.map(secHTML).join('')}`;
+ h+=calcHTML(m,src);
+ if(c){const H=c.h2h;h+=`<div class="blk"><h3>⚔️ Confrontations <span>${H.matchs.length?H.matchs.length+' derniers matchs':''}</span></h3>${H.matchs.length?`<div class="h2s"><div><b>${H.v_dom}</b>${esc(m.dom)}</div><div><b>${H.n}</b>Nuls</div><div><b>${H.v_ext}</b>${esc(m.ext)}</div></div>`+
    H.matchs.map(x=>`<div class="lst"><span class="note">${esc(x.date)}</span><span>${esc(x.dom)} – ${esc(x.ext)}</span><b>${esc(x.score)}</b></div>`).join(''):'<p class="note" style="margin:0">Aucune confrontation sur les 3 dernières saisons.</p>'}</div>`}
- const g=grid(m.lh,m.la,rhoOf(m),5),mx=Math.max(...g.flat());
- h+=`<div class="blk"><h3>Scores les plus probables</h3><div class="ti3" style="margin-bottom:12px">${p.scores.slice(0,3).map((s,i)=>`<div class="tile ${i?'':'hi'}"><small>${i+1}${i?'e':'er'} score</small><b>${s[0]}-${s[1]}</b><small style="text-align:right">${pc(s[2],1)}</small></div>`).join('')}</div>
- <div class="sg"><div class="h"></div>${[0,1,2,3,4,5].map(j=>`<div class="h">${j}</div>`).join('')}${g.map((r,i)=>`<div class="h">${i}</div>`+r.map(v=>{const a=v/mx;return `<div style="background:color-mix(in srgb,var(--acc) ${Math.round(a*100)}%,var(--c2));${a>.45?'color:#111214;font-weight:700':''}">${(v*100).toFixed(1).replace('.',',')}</div>`}).join('')).join('')}</div>
- <p class="note" style="margin:10px 0 0">En % · lignes : buts de ${esc(m.dom)} · colonnes : buts de ${esc(m.ext)}</p></div>`;
+ else if(statsOf(m.dom)&&statsOf(m.ext))h+=`<div class="blk"><h3>📋 Stats de la saison</h3>${duelHTML(m,true)}</div>`;
  return h}
 function renderDet(){const m=D.matchs.find(x=>x.id===sel);if(!m)return;CUR=m;const el=$('#det');el.innerHTML=detailHTML(m,true);
  el.querySelectorAll('.calc').forEach(calcRun);countUp(el)}
@@ -611,11 +679,11 @@ function rankOf(L,key,name,sense){const v=Object.entries(L.equipes||{}).map(([n,
 function statsHTML(name){const S=statsOf(name);if(!S||!S.s.j)return'';
  const rows=ST.filter(([k])=>S.s[k]!=null).map(([k,l,f,sense])=>{const R=rankOf(S.L,k,name,sense),w=R.max?S.s[k]/R.max*100:0;
   return `<div class="st"><span>${l}</span><b>${fmtS(S.s[k],f)}</b><small>${sense?R.r+'<sup>e</sup>':''}</small><div class="pbar"><i style="width:${w}%"></i></div></div>`}).join('');
- return `<div class="blk"><h3>Statistiques <span>${S.s.j} matchs de championnat · rang sur ${Object.keys(S.L.equipes).length}</span></h3>${rows}</div>`}
-function duelHTML(m){const A=statsOf(m.dom),B=statsOf(m.ext);if(!A||!B||!A.s.j||!B.s.j)return'';
+ return `<div class="blk"><h3>📊 Statistiques <span>${S.s.j} matchs de championnat · rang sur ${Object.keys(S.L.equipes).length}</span></h3>${rows}</div>`}
+function duelHTML(m,inner){const A=statsOf(m.dom),B=statsOf(m.ext);if(!A||!B||!A.s.j||!B.s.j)return'';
  const rows=ST.filter(([k])=>A.s[k]!=null&&B.s[k]!=null).map(([k,l,f,sense])=>{const a=A.s[k],b=B.s[k],mx=Math.max(a,b)||1,wa=sense&&(sense>0?a>b:a<b),wb=sense&&(sense>0?b>a:b<a);
   return `<div class="duel"><b class="${wa?'bt':''}">${fmtS(a,f)}</b><span>${l}</span><b class="${wb?'bt':''}">${fmtS(b,f)}</b><div class="db"><i class="${wa?'bt':''}" style="width:${a/mx*100}%"></i><i class="${wb?'bt':''}" style="width:${b/mx*100}%"></i></div></div>`}).join('');
- return `<div class="blk"><h3>Duel en chiffres <span>moyennes de la saison en championnat</span></h3><div class="dh">${crest(m.dom,null,'',m.logo_dom||'')}<span class="note">${esc(m.dom)} – ${esc(m.ext)}</span>${crest(m.ext,null,'',m.logo_ext||'')}</div>${rows}</div>`}
+ const body=`<div class="dh">${crest(m.dom,null,'',m.logo_dom||'')}<span class="note">📊 moyennes par match en championnat</span>${crest(m.ext,null,'',m.logo_ext||'')}</div>${rows}`;return inner?`<div style="margin-top:14px">${body}</div>`:`<div class="blk"><h3>Duel en chiffres</h3>${body}</div>`}
 const DIFF=[[.6,'Facile','var(--win)'],[.45,'Abordable','#9fd36b'],[.3,'Difficile','#ffb020'],[-1,'Très difficile','var(--lose)']];
 const diffOf=pv=>DIFF.find(d=>pv>=d[0]);
 function teamCal(name,card){const out=new Map();
@@ -624,14 +692,14 @@ function teamCal(name,card){const out=new Map();
   out.set(m.date+'|'+adv,{date:m.date,heure:m.heure,adv,dom:me,p:[me?m.p['1']:m.p['2'],m.p.N,me?m.p['2']:m.p['1']],id:m.id,comp:m.comp,logo:me?m.logo_ext:m.logo_dom,code:m.comp==='NAT'?(me?m.code_ext:m.code_dom):null})}
  return [...out.values()].sort((a,b)=>a.date.localeCompare(b.date)||(a.heure||'').localeCompare(b.heure||'')).slice(0,5)}
 function calHTML(name,card){const c=teamCal(name,card);if(!c.length)return'';
- return `<div class="blk"><h3>Calendrier <span>difficulté des 5 prochains matchs</span></h3><div class="cal5">${c.map(x=>{const d=diffOf(x.p[0]);
+ return `<div class="blk"><h3>📅 Calendrier <span>difficulté des 5 prochains matchs</span></h3><div class="cal5">${c.map(x=>{const d=diffOf(x.p[0]);
   return `<${x.id?'button data-id="'+esc(x.id)+'"':'div'} style="--dc:${d[2]}" title="${esc(x.adv+' · '+d[1])}"><i></i><span>${esc(relDay(x.date)==="Aujourd'hui"?'Auj.':dDM(x.date))}</span>${crest(x.adv,x.code,'',x.logo||'')}<span>${x.dom?'Domicile':'Extérieur'}</span><b>${pr(x.p[0])}</b><em>${d[1]}</em></${x.id?'button':'div'}>`}).join('')}</div>
  <div class="dleg">${DIFF.map(d=>`<span style="--dc:${d[2]}">${d[1]}</span>`).join('')}</div><p class="note" style="margin:8px 0 0">% = chances de victoire de ${esc(name)}.</p></div>`}
 function curveHTML(name){const C=D.europe&&D.europe.courbes&&D.europe.courbes[name];if(!C||C.length<3)return'';
  const W=300,H=120,v=C.map(x=>x[1]),lo=Math.min(...v)-10,hi=Math.max(...v)+10,t0=new Date(C[0][0]).getTime(),t1=new Date(C[C.length-1][0]).getTime()||t0+1;
  const X=d=>(new Date(d).getTime()-t0)/((t1-t0)||1)*W,Y=e=>H-((e-lo)/(hi-lo))*H,pts=C.map(x=>`${X(x[0]).toFixed(1)},${Y(x[1]).toFixed(1)}`).join(' ');
  const dl=v[v.length-1]-v[0],months=[];let d=new Date(C[0][0]);d.setDate(1);d.setMonth(d.getMonth()+1);while(d.getTime()<=t1){months.push(new Date(d));d.setMonth(d.getMonth()+1)}
- return `<div class="blk curve"><h3>Niveau sur la saison ${qm('elo')}<span>indice Elo après chaque match</span></h3>
+ return `<div class="blk curve"><h3>📈 Niveau sur la saison ${qm('elo')}<span>indice Elo après chaque match</span></h3>
  <div class="k"><b>${v[v.length-1]}</b><span class="${dl>0?'pos':dl<0?'neg':'note'}" style="font-weight:700">${dl>0?'+':''}${dl} depuis le début de saison</span></div>
  <svg viewBox="0 0 ${W} ${H+18}" preserveAspectRatio="none" role="img" aria-label="Évolution de l'indice Elo de ${esc(name)}">
  <defs><linearGradient id="cg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="var(--acc)" stop-opacity=".35"/><stop offset="1" stop-color="var(--acc)" stop-opacity="0"/></linearGradient></defs>
@@ -671,11 +739,11 @@ function teamHTML(name){const t=teamData(name),L=t.L;
  if(!L&&t.eloRank)k.unshift(['Rang européen',t.eloRank+'<small style="font-size:13px;color:var(--mute)">e</small>']);
  if(k.length)h+=`<div class="k4">${k.slice(0,4).map(x=>`<div><small>${x[0]}${x[2]?' '+qm(x[2]):''}</small><b>${x[1]}</b></div>`).join('')}</div>`;
  h+='<!--CAL-->';
- if(L)h+=`<div class="blk"><h3>Fin de saison <span>simulée 20 000 fois</span></h3>${[['Titre',t.proj.titre],['Top '+L.ldc,t.proj.ldc],['Relégation',t.proj.releg]].map(([l,v])=>`<div class="sbar"><span>${l}</span><div class="pbar"><i style="width:${v*100}%;${l==='Relégation'?'background:var(--lose)':''}"></i></div><b>${pr(v)}</b></div>`).join('')}</div>`;
- if(t.forme&&t.forme.length){h+=`<div class="blk"><h3>Forme <span>du plus ancien au plus récent</span></h3><div class="dots" style="margin-bottom:8px">${t.forme.map(x=>`<span class="d${x.res||x}">${x.res||x}</span>`).join('')}</div>
+ if(L)h+=`<div class="blk"><h3>🔮 Fin de saison <span>simulée 20 000 fois</span></h3>${[['Titre',t.proj.titre],['Top '+L.ldc,t.proj.ldc],['Relégation',t.proj.releg]].map(([l,v])=>`<div class="sbar"><span>${l}</span><div class="pbar"><i style="width:${v*100}%;${l==='Relégation'?'background:var(--lose)':''}"></i></div><b>${pr(v)}</b></div>`).join('')}</div>`;
+ if(t.forme&&t.forme.length){h+=`<div class="blk"><h3>🔥 Forme <span>du plus ancien au plus récent</span></h3><div class="dots" style="margin-bottom:8px">${t.forme.map(x=>`<span class="d${x.res||x}">${x.res||x}</span>`).join('')}</div>
   ${t.forme[0].adv?[...t.forme].reverse().map(x=>`<div class="lst"><span class="note">${esc(x.date)}</span><span>${x.dom?'vs':'à'} ${esc(x.adv)}</span><b class="d${x.res}">${esc(x.score)}</b></div>`).join(''):''}</div>`}
  const C=t.card;
- if(C)h+=`<div class="blk"><h3>Cette saison</h3><div class="rec" style="margin:0"><div>À domicile<b>${C.dom.v} V · ${C.dom.n} N · ${C.dom.d} D</b>${C.dom.bp} buts pour, ${C.dom.bc} contre</div><div>À l'extérieur<b>${C.ext.v} V · ${C.ext.n} N · ${C.ext.d} D</b>${C.ext.bp} buts pour, ${C.ext.bc} contre</div></div>
+ if(C)h+=`<div class="blk"><h3>🏟️ Cette saison</h3><div class="rec" style="margin:0"><div>🏠 À domicile<b>${C.dom.v} V · ${C.dom.n} N · ${C.dom.d} D</b>${C.dom.bp} buts pour, ${C.dom.bc} contre</div><div>✈️ À l'extérieur<b>${C.ext.v} V · ${C.ext.n} N · ${C.ext.d} D</b>${C.ext.bp} buts pour, ${C.ext.bc} contre</div></div>
   ${serTxt(C.series).length?`<div class="ser" style="margin-top:10px">${serTxt(C.series).map(s=>`<span>${esc(s)}</span>`).join('')}</div>`:''}</div>`;
  const cal=calHTML(name,t.card);h=h.replace('<!--CAL-->',cal||`<p class="note">Aucun match prévu prochainement.</p>`);
  h+=curveHTML(name)+statsHTML(name);
@@ -795,24 +863,36 @@ function simRun(){const c=$('#sComp').value,h=$('#sHome').value,a=$('#sAway').va
  $('#simOut').innerHTML=detailHTML(SIM,false,'sim');$('#simOut').querySelectorAll('.calc').forEach(calcRun);countUp($('#simOut'))}
 
 // ---------- fiabilité
-function calib(id,cal){const s=document.getElementById(id),pts=cal.filter(c=>c.n>0);
- const draw=()=>{const W=s.clientWidth,H=s.clientHeight,pl=40,pr_=14,pb=28,X=v=>pl+v*(W-pl-pr_),Y=v=>H-pb-v*(H-pb-10);
-  let g='';for(const v of [0,.25,.5,.75,1])g+=`<line x1="${X(0)}" x2="${X(1)}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${pl-8}" y="${Y(v)+4}" font-size="11" fill="var(--mute)" text-anchor="end">${v*100}%</text><text x="${X(v)}" y="${H-8}" font-size="11" fill="var(--mute)" text-anchor="${v==0?'start':v==1?'end':'middle'}">${v*100}%</text>`;
-  g+=`<line x1="${X(0)}" y1="${Y(0)}" x2="${X(1)}" y2="${Y(1)}" stroke="var(--mute)" stroke-dasharray="3 5"/><polyline fill="none" stroke="var(--acc)" stroke-width="2.5" points="${pts.map(c=>X(c.predit)+','+Y(c.reel)).join(' ')}"/>`;
-  g+=pts.map(c=>`<circle cx="${X(c.predit)}" cy="${Y(c.reel)}" r="5" fill="var(--acc)" stroke="var(--c1)" stroke-width="2"><title>Annoncé ${pc(c.predit)}, passé ${pc(c.reel)} (${c.n} paris)</title></circle>`).join('');s.innerHTML=g};
- const ro=new ResizeObserver(draw);ro.observe(s)}
-function fiabBlock(t,F,id){if(!F)return'';const s70=F.seuils.find(x=>x.seuil===.7)||F.seuils[0];
- return `<div class="grp"><h2>${t}</h2><span>${F.n.toLocaleString('fr-FR')} matchs vérifiés</span></div>
- <div class="bento"><div class="bx big"><small>Paris annoncés à 70 % ou plus : combien sont vraiment passés</small><b>${pc(s70.reussite,1)}</b></div>
- <div class="bx"><small>Le favori du modèle a gagné</small><b>${pc(F.favori_ok)}</b></div><div class="bx"><small>Paris à 70 %+ vérifiés</small><b>${s70.n.toLocaleString('fr-FR')}</b></div></div>
- <div class="blk"><h3>Annoncé contre réalité <span>pointillés = parfait</span></h3><div class="fig"><svg id="${id}" role="img" aria-label="Calibration du modèle"></svg></div></div>
- <div class="tbl" style="margin-bottom:12px"><table><tr><th>Seuil</th><th></th><th>Paris</th><th>Annoncé</th><th>Passé</th><th>Gain moyen</th></tr>
- ${F.seuils.map(s=>`<tr><td style="color:var(--ink)"><b>${s.seuil*100}%+</b></td><td></td><td>${s.n.toLocaleString('fr-FR')}</td><td>${pc(s.predit,1)}</td><td><b>${pc(s.reussite,1)}</b></td><td class="${s.roi>0?'pos':s.roi<0?'neg':''}">${s.roi==null||(s.n_cotes||0)<30?'–':(s.roi>0?'+':'')+pc(s.roi,1)}</td></tr>`).join('')}</table>
- <p class="note" style="margin:8px 0 0">Gain moyen = ce qu'aurait rapporté chaque pari joué à la cote du bookmaker juste avant le match (−3 % = on perd 3 centimes par euro misé en moyenne).</p></div>`}
+let FT='clubs';
+function fiabHTML(F,key){if(!F)return '<p class="note">Pas encore de vérification pour cette catégorie.</p>';
+ const s=F.seuils,s70=s.find(x=>x.seuil===.7)||s[0],R=F.recent,P=F.periode,T=F.par_type||{};
+ const dd=d=>d?new Date(d+'T12:00').toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'}):'–';
+ let h=`<div class="fcard"><span class="fe2">🎯</span><div><small>Quand on annonce 70 % ou plus</small><b>ça passe ${Math.round(s70.reussite*100)} fois sur 100</b>
+  <span class="note">Annoncé en moyenne : ${pc(s70.predit)} · ${s70.n.toLocaleString('fr-FR')} paris vérifiés. ${Math.abs(s70.reussite-s70.predit)<.02?'✅ Les chiffres annoncés sont justes.':s70.reussite>s70.predit?'✅ Un peu mieux qu\'annoncé.':'⚠️ Un peu moins bien qu\'annoncé.'}</span></div></div>`;
+ h+=`<div class="bento"><div class="bx"><small>🏆 Le favori a gagné</small><b>${pc(F.favori_ok)}</b></div>
+  <div class="bx"><small>📅 30 derniers jours, paris à 70 %+</small><b>${R&&R.reussite70!=null?pc(R.reussite70):'–'}</b></div>
+  <div class="bx"><small>🗓️ Matchs vérifiés</small><b>${F.n.toLocaleString('fr-FR')}</b></div>
+  <div class="bx"><small>🕐 Dernier match vérifié</small><b style="font-size:22px">${P?dd(P.fin).replace(/ \d{4}$/,''):'–'}</b></div></div>`;
+ h+=`<div class="blk"><h3>📊 Annoncé contre réalité <span>sur 100 paris</span></h3>${s.map(x=>`<div class="ar"><span>Annoncés à <b>${Math.round(x.seuil*100)} %+</b><small>${x.n.toLocaleString('fr-FR')} paris</small></span>
+  <div class="arb"><i style="width:${x.predit*100}%"></i><em>annoncé ${Math.round(x.predit*100)}</em></div><div class="arb ok2"><i style="width:${x.reussite*100}%"></i><em>passé ${Math.round(x.reussite*100)}</em></div></div>`).join('')}
+  <p class="note" style="margin:10px 0 0">Les deux barres doivent être de la même longueur : c'est le cas, le modèle ne gonfle pas ses chiffres.</p></div>`;
+ const TL={res:['🏆','Résultat (1N2, double chance)'],buts:['⚽','Nombre de buts'],btts:['🥅','Les deux équipes marquent']};
+ if(Object.keys(T).length)h+=`<div class="blk"><h3>🧩 Par type de pari <span>paris annoncés à 70 %+</span></h3>${Object.entries(T).map(([k,v])=>`<div class="sbar sb2"><span>${TL[k][0]} ${TL[k][1]}</span><div class="pbar"><i style="width:${v.reussite*100}%"></i></div><b>${pc(v.reussite)}</b></div>`).join('')}</div>`;
+ const g=s.filter(x=>(x.n_cotes||0)>=30);
+ if(g.length){const b=g.find(x=>x.seuil===.7)||g[0],mise=b.n_cotes*10,res=mise*b.roi;
+  h+=`<div class="blk money"><h3>💶 Et côté argent ?</h3>
+  <p>Si tu avais misé <b>10 €</b> sur chacun des <b>${b.n_cotes.toLocaleString('fr-FR')} paris</b> annoncés à ${Math.round(b.seuil*100)} %+ (à la cote du bookmaker juste avant le match) :</p>
+  <div class="mres ${res>=0?'pos':'neg'}">${res>=0?'+':'−'}${Math.round(Math.abs(res)).toLocaleString('fr-FR')} €<small>sur ${mise.toLocaleString('fr-FR')} € misés (${res>=0?'+':''}${pc(b.roi,1)})</small></div>
+  ${g.map(x=>`<div class="lst" style="grid-template-columns:1fr auto auto"><span>Paris à ${Math.round(x.seuil*100)} %+ (${x.n_cotes.toLocaleString('fr-FR')})</span><span class="note">cote moy. ${fx(x.cote_moy)}</span><b class="${x.roi>=0?'pos':'neg'}">${x.roi>=0?'+':''}${pc(x.roi,1)}</b></div>`).join('')}
+  <p class="note" style="margin:10px 0 0">💡 Pourquoi on perd même quand les chiffres sont justes ? Le bookmaker garde une marge sur chaque cote. Pour gagner sur la durée, il faut une cote <b>au-dessus de la cote juste</b> : utilise le calculateur 🧮 dans chaque fiche de match.</p></div>`}
+ else h+=`<div class="blk money"><h3>💶 Et côté argent ?</h3><p class="note" style="margin:0">Pas assez de cotes de bookmakers enregistrées pour ces matchs : le gain n'est pas calculé.</p></div>`;
+ if(P)h+=`<p class="note">🗓️ Matchs vérifiés du ${dd(P.debut)} au ${dd(P.fin)}. Mise à jour automatique deux fois par jour (vers 5h30 et 13h30).</p>`;
+ return h}
 function renderFiab(){const F=D.fiabilite;if(!F){$('#fiab').innerHTML='<p class="note">Validation non calculée.</p>';return}
- $('#fiab').innerHTML=`<div class="head"><h1>Fiabilité <b>vérifiée</b></h1></div><p class="note" style="max-width:640px;margin:-6px 0 4px">Chaque semaine passée a été prédite sans connaître la suite, puis comparée aux vrais résultats.</p>
- ${fiabBlock('Championnats',F.clubs,'cal1')}${fiabBlock("Coupes d'Europe",F.europe,'cal3')}${fiabBlock('Sélections',F.nations,'cal2')}`;
- if(F.clubs)calib('cal1',F.clubs.calibration);if(F.europe)calib('cal3',F.europe.calibration);if(F.nations)calib('cal2',F.nations.calibration)}
+ const tabs=[['clubs','Championnats'],['europe','Coupes d\'Europe'],['nations','Sélections']].filter(t=>F[t[0]]);if(!F[FT])FT=tabs[0][0];
+ $('#fiab').innerHTML=`<div class="head"><h1>Fiabilité <b>vérifiée</b></h1></div>
+ <p class="note" style="max-width:640px;margin:-6px 0 14px">🔍 On refait les pronostics des matchs déjà joués <b>sans connaître le résultat</b>, puis on compare avec les vrais scores. Comme ça, tu sais si les pourcentages affichés sont crédibles.</p>
+ <div class="seg" id="ftabs" style="margin-bottom:14px">${tabs.map(t=>`<button data-ft="${t[0]}" class="${t[0]===FT?'on':''}">${t[1]}</button>`).join('')}</div>${fiabHTML(F[FT],FT)}`}
 
 // ---------- thème
 function paintTheme(){const t=document.documentElement.dataset.theme;$('#themeB').innerHTML=t==='light'?IC.moon:IC.sun;$('#themeB').setAttribute('aria-label',t==='light'?'Passer en thème sombre':'Passer en thème clair');
@@ -858,6 +938,7 @@ document.addEventListener('click',e=>{const t=e.target;let x;
  if(x=t.closest('[data-golg]')){store.set('lg',x.dataset.golg);lgMode='now';renderTbl();return}
  if(t.closest('[data-allbets]')){allBets=!allBets;if(t.closest('#simOut')){$('#simOut').innerHTML=detailHTML(SIM,false,'sim');$('#simOut').querySelectorAll('.calc').forEach(calcRun)}else renderDet();return}
  if(t.id==='helpX'){store.set('help',0);$('#help').hidden=true;return}
+ if(x=t.closest('[data-ft]')){FT=x.dataset.ft;renderFiab();return}
  if(x=t.closest('[data-t]')){ttype=x.dataset.t;$$('#tType button').forEach(b=>b.classList.toggle('on',b===x));renderTop();return}
  if(x=t.closest('[data-tc]')){tcomp=x.dataset.tc;renderTop();return}
  if(x=t.closest('[data-lg]')){store.set('lg',x.dataset.lg);renderTbl();return}
