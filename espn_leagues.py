@@ -114,14 +114,14 @@ def season_stats(evs, ids):
 
 
 def upcoming(evs, ids, today):
-    """Matchs à venir : [(date, heure, dom, ext)] avec les noms football-data."""
+    """Matchs à venir : [(date, heure, dom, ext, id ESPN)] avec les noms football-data."""
     out = []
     for e in evs:
         if e.get("done") or e["date"] < str(today):
             continue
         h, a = ids.get(e["h_id"]), ids.get(e["a_id"])
         if h and a:
-            out.append((e["date"], e["heure"], h, a))
+            out.append((e["date"], e["heure"], h, a, e["id"]))
     return sorted(out)
 
 

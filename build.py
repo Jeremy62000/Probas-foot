@@ -233,7 +233,7 @@ def main():
         for t, c in cards.items():
             c["stats"].update(est.get(t, {}))
             cal = []
-            for d, hr, h, a in up:
+            for d, hr, h, a, _ in up:
                 if t not in (h, a) or h not in p["att"] or a not in p["att"]:
                     continue
                 _, _, mk = clubs.predict_match(p, h, a)
@@ -243,11 +243,13 @@ def main():
                 if len(cal) == 6:
                     break
             c["calendrier"] = cal
-        times = {(h, a): (d, hr) for d, hr, h, a in up}
-        for m in matchs:  # horaires manquants (calendrier openfootball sans heure)
+        times = {(h, a): (d, hr, eid) for d, hr, h, a, eid in up}
+        for m in matchs:  # horaires ESPN + identifiant ESPN (bouton « résultats en direct » du site)
             x = times.get((m["dom"], m["ext"]))
-            if x and x[1] and abs((pd.Timestamp(x[0]) - pd.Timestamp(m["date"])).days) <= 1:
-                m["date"], m["heure"] = x  # ESPN, déjà converti en heure de Paris
+            if x and abs((pd.Timestamp(x[0]) - pd.Timestamp(m["date"])).days) <= 1:
+                m["eid"] = x[2]
+                if x[1]:
+                    m["date"], m["heure"] = x[0], x[1]  # ESPN, déjà converti en heure de Paris
         out["ligues"][div] = {
             "nom": cfg["nom"], "pays": cfg["pays"], "drapeau": cfg["drapeau"],
             "ldc": cfg["ldc"], "relegation": cfg["relegation"],

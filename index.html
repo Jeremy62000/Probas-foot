@@ -313,6 +313,9 @@ select{font:600 15px Inter,sans-serif;height:48px;padding:0 14px;border-radius:1
 .pko span{font-size:11.5px;color:var(--mute);font-weight:600}.pko b{font-size:13.5px;line-height:1.25}.pko small{font-size:12px;color:var(--mute)}
 .lvbar{display:flex;align-items:center;gap:12px;margin:0 0 14px}.lvbar>span{font-size:13px;color:var(--mute);font-weight:600;white-space:nowrap}.lvbar .seg{flex:1;max-width:460px}
 .b2{display:flex;flex-direction:column;min-width:0}.b2>b.one{font-size:14px}.b2>b.one.f2{font-size:13px}.b2>b.one.f3{font-size:12px}.b2 small{font-size:12.5px}
+.lbtn{width:100%;background:var(--acc);color:#16180f}.lbtn[disabled]{opacity:.7}
+.lvd{display:inline-block;width:7px;height:7px;border-radius:50%;background:#ef5350;margin-right:5px;vertical-align:1px;animation:pulse 1.4s infinite}
+@keyframes pulse{50%{opacity:.25}}
 .dlv{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:-4px 0 10px}.dlv span{background:var(--c1);border-radius:999px;padding:6px 4px;font-size:12px;color:var(--mute);text-align:center;white-space:nowrap}.dlv span.on{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--acc) 60%,transparent)}
 .lv3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0 14px}.lv3>*{background:var(--c1);border-radius:18px;padding:10px 8px;display:flex;flex-direction:column;gap:2px;text-align:center;box-shadow:inset 0 0 0 1.5px transparent}
 .lv3 button.on{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--acc) 60%,transparent)}.lv3 b{font-size:18px}.lv3 small{font-size:11.5px;color:var(--mute)}
@@ -920,17 +923,59 @@ const betOf=(e,lv=LV)=>e.paris3?e.paris3[lv]:null;
 const aggR=(L,lv=LV)=>{const B=L.map(e=>betOf(e,lv)).filter(Boolean),b=B.filter(x=>x.ok!=null);return{n:L.length,f:L.filter(e=>e.fav_ok).length,s:L.filter(e=>e.sc_ok).length,p:b.length,w:b.filter(x=>x.ok).length,r:B.length-b.length,g:B.reduce((a,x)=>a+x.gain,0),c:b.length?b.reduce((a,x)=>a+x.cote,0)/b.length:0}};
 function resRowR(e){const m={...e,p:{'1':e.p[0],N:e.p[1],'2':e.p[2]}},[h,hc,hl]=side(m,'dom'),[a,ac,al]=side(m,'ext'),mk=ok=>`<span class="${ok?'ok':'ko'}" aria-label="${ok?'gagné':'perdu'}">${ok?'✓':'✗'}</span>`;
  const L=Object.keys(LVL).map(k=>{const b=betOf(e,k);if(!b)return'';
-  return `<div class="bres">${b.ok==null?'<span class="nob" aria-label="remboursé">↩</span>':mk(b.ok)}<span class="b2"><b class="one ${fitL(b.lab)}">${LVL[k][0]} ${esc(b.lab)}</b><small>${LVL[k][1]} · ${pr(b.p)} · cote ${cote(b)} → <b class="${b.gain>0?'pos':b.gain<0?'neg':''}">${b.ok==null?'remboursé':eur(b.gain)}</b></small></span></div>`}).join('');
+  const res=e.live?`<b>${b.ok==null?'nul pour l\'instant':b.ok?'gagnant pour l\'instant':'perdant pour l\'instant'}</b>`:`<b class="${b.gain>0?'pos':b.gain<0?'neg':''}">${b.ok==null?'remboursé':eur(b.gain)}</b>`;
+  return `<div class="bres">${e.live?'<span class="nob" aria-label="en cours">⏳</span>':b.ok==null?'<span class="nob" aria-label="remboursé">↩</span>':mk(b.ok)}<span class="b2"><b class="one ${fitL(b.lab)}">${LVL[k][0]} ${esc(b.lab)}</b><small>${LVL[k][1]} · ${pr(b.p)} · cote ${cote(b)} → ${res}</small></span></div>`}).join('');
  return `<div class="mr br" style="${tint(m)}"><div class="vs3"><button class="tm h" data-team="${esc(h)}"><span>${fs(h)}${esc(h)}</span>${crest(h,hc,'',hl)}</button>
- <div class="tc">${clogo(e.comp,16)}<b class="sco">${e.hg} - ${e.ag}</b><small>${e.heure?esc(e.heure):'Terminé'}</small></div><button class="tm a" data-team="${esc(a)}">${crest(a,ac,'',al)}<span>${esc(a)}${fs(a)}</span></button></div>
+ <div class="tc">${clogo(e.comp,16)}<b class="sco">${e.hg} - ${e.ag}</b><small>${e.live?`<span class="lvd"></span>${esc(e.clock)}`:'Terminé'}</small></div><button class="tm a" data-team="${esc(a)}">${crest(a,ac,'',al)}<span>${esc(a)}${fs(a)}</span></button></div>
  ${L||'<div class="bres"><span class="nob">–</span><span>Pas de pari enregistré</span></div>'}</div>`}
-function renderRes(){const R=D.resultats,el=$('#resv');if(!R||!R.matchs||!R.matchs.length){el.innerHTML='<p class="note">Les résultats apparaîtront après la prochaine mise à jour (0h ou 12h).</p>';return}
+// ---------- résultats en direct (ESPN, avant la mise à jour officielle de 0h / 12h)
+const ESPN_SLUG={E0:'eng.1',SP1:'esp.1',I1:'ita.1',D1:'ger.1',F1:'fra.1',UCL:'uefa.champions',UEL:'uefa.europa',UECL:'uefa.europa.conf'};
+let LIVE=null,LIVE_BUSY=false;
+const parisNow=()=>new Date().toLocaleString('sv-SE',{timeZone:'Europe/Paris'}).slice(0,16).replace(' ','T');
+const espnId=m=>m.eid||(/^(?:UCL|UEL|UECL)-(\d+)$/.exec(m.id)||[])[1];
+// même règle que paris3.grade : true gagné, false perdu, null remboursé
+function gradeK(k,h,a){const t=h+a,P={'1':h>a,N:h==a,'2':h<a,'1N':h>=a,N2:h<=a,'12':h!=a,btts:h>0&&a>0,btts_oui:h>0&&a>0,btts_non:h==0||a==0,cs:h==0||a==0,cs_dom:a==0,cs_ext:h==0};
+ if(k==='dnb1'||k==='dnb2')return h==a?null:k==='dnb1'?h>a:h<a;
+ if(k in P)return P[k];
+ const tm=x=>{const r=/^([ou])(\d)5$/.exec(x);return r?(r[1]==='o'?t>+r[2]+.5:t<+r[2]+.5):undefined};
+ const g=/^(dom|ext)_([ou])(\d)5$/.exec(k);if(g){const n=g[1]==='dom'?h:a;return g[2]==='o'?n>+g[3]+.5:n<+g[3]+.5}
+ if(tm(k)!==undefined)return tm(k);
+ return k.split('_').every(x=>x in P?P[x]:tm(x))}
+function liveCands(){const now=parisNow(),have=new Set(((D.resultats||{}).matchs||[]).map(e=>e.id));
+ return D.matchs.filter(m=>m.paris3&&ESPN_SLUG[m.comp]&&espnId(m)&&!have.has(m.id)&&`${m.date}T${m.heure||'23:59'}`<=now)}
+async function fetchLive(){if(LIVE_BUSY)return;LIVE_BUSY=true;renderRes();
+ const mise=((D.resultats||{}).regle||{}).mise||10;
+ try{const C=liveCands(),ev={};
+  await Promise.all([...new Set(C.map(m=>ESPN_SLUG[m.comp]+'|'+m.date.replace(/-/g,'')))].map(async k=>{const[sl,d]=k.split('|');
+   const r=await fetch(`https://site.api.espn.com/apis/site/v2/sports/soccer/${sl}/scoreboard?dates=${d}`,{cache:'no-store'});if(!r.ok)throw new Error(r.status);
+   for(const e of (await r.json()).events||[])ev[e.id]=e}));
+  const rows=[];
+  for(const m of C){const e=ev[espnId(m)];if(!e)continue;const c=e.competitions[0],st=e.status.type.state;if(st==='pre')continue;
+   const H=c.competitors.find(x=>x.homeAway==='home'),A=c.competitors.find(x=>x.homeAway==='away'),hg=+H.score||0,ag=+A.score||0,fin=st==='post';
+   const P={};for(const[k,b]of Object.entries(m.paris3)){const ok=gradeK(b.k,hg,ag);P[k]={...b,ok,gain:!fin||ok==null?0:ok?Math.round(mise*(b.cote-1)*100)/100:-mise}}
+   rows.push({...m,p:[m.p['1'],m.p.N,m.p['2']],hg,ag,paris3:P,live:!fin,clock:fin?'Terminé':(e.status.type.shortDetail||e.status.displayClock||'En cours')})}
+  rows.sort((a,b)=>(a.date+a.heure).localeCompare(b.date+b.heure));
+  LIVE={t:new Date(),rows,n:C.length}}
+ catch(err){LIVE={t:new Date(),rows:[],err:true}}
+ LIVE_BUSY=false;if(curView()==='resultats')renderRes()}
+function liveHTML(){const C=liveCands();if(!C.length&&!LIVE)return '';
+ const btn=`<button class="btn lbtn" data-live ${LIVE_BUSY?'disabled':''}>${LIVE_BUSY?'⏳ Recherche en cours…':LIVE?'🔄 Actualiser les résultats':'🔄 Chercher les résultats maintenant'}</button>`;
+ let h=`<div class="blk"><h3>⚡ Matchs du jour <span>avant la mise à jour de ${new Date().getHours()<12?'12h':'0h'}</span></h3>`;
+ if(!LIVE)return h+`<p class="note" style="margin:0 0 12px">${C.length} match${C.length>1?'s ont':' a'} commencé depuis la dernière mise à jour. Le bilan officiel arrive à 0h et 12h : ce bouton va chercher les scores tout de suite.</p>${btn}</div>`;
+ if(LIVE.err)return h+`<p class="note" style="margin:0 0 12px">Impossible de joindre le service des scores pour l'instant. Réessaie dans un moment.</p>${btn}</div>`;
+ const R=LIVE.rows,fin=R.filter(e=>!e.live),enc=R.length-fin.length,hm=LIVE.t.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
+ if(!R.length)return h+`<p class="note" style="margin:0 0 12px">Aucun match terminé ou en cours pour l'instant (vérifié à ${hm}).</p>${btn}</div>`;
+ h+=`<div class="lv3" style="margin:0">${Object.keys(LVL).map(k=>{const x=aggR(fin,k);return `<div><small>${LVL[k][0]} ${LVL[k][1]}</small><b class="${x.g>0?'pos':x.g<0?'neg':''}">${eur(x.g)}</b><small>${x.w}/${x.p} gagnés${x.r?` · ${x.r} remb.`:''}</small></div>`}).join('')}</div>
+ <p class="note" style="margin:10px 0 12px">${fin.length} terminé${fin.length>1?'s':''}${enc?` · ${enc} en cours (pas encore compté${enc>1?'s':''})`:''} · scores vérifiés à ${hm}. Provisoire : le bilan officiel arrive à la prochaine mise à jour.</p>${btn}</div>`;
+ return h+R.map(resRowR).join('')}
+
+function renderRes(){const R=D.resultats,el=$('#resv');if(!R||!R.matchs||!R.matchs.length){el.innerHTML=liveHTML()+'<p class="note">Les résultats apparaîtront après la prochaine mise à jour (0h ou 12h).</p>';return}
  let days=[addD(D.date_ref,-1),addD(D.date_ref,-2)],old=false;
  if(!R.matchs.some(e=>days.includes(e.date))){days=[...new Set(R.matchs.map(e=>e.date))].sort().reverse().slice(0,2);old=true}
  const M=R.matchs.filter(e=>days.includes(e.date)),comps=Object.keys(COMP).filter(c=>M.some(e=>e.comp===c));if(!['all','fav',...comps].includes(RC))RC='all';
  const L=M.filter(e=>RC==='all'||(RC==='fav'?matchFav(e):e.comp===RC)),T=aggR(L),rg=R.regle,dn=d=>d===addD(D.date_ref,-1)?'Hier':d===addD(D.date_ref,-2)?'Avant-hier':dShort(d);
  const LT=Object.keys(LVL).map(k=>[k,aggR(L,k)]),tot=LT.reduce((a,[,x])=>a+x.g,0);
- let h=(old?`<p class="note" style="margin:0 0 12px">Pas de match hier ni avant-hier : voici les 2 derniers jours de matchs.</p>`:'')+
+ let h=liveHTML()+(old?`<p class="note" style="margin:0 0 12px">Pas de match hier ni avant-hier : voici les 2 derniers jours de matchs.</p>`:'')+
  `<div class="blk"><h3>💶 Récap ${days.map(dn).reverse().join(' + ').toLowerCase()} <span>${rg.mise} € par pari</span></h3>
  <div class="lv3" style="margin:0">${LT.map(([k,x])=>`<div><small>${LVL[k][0]} ${LVL[k][1]}</small><b class="${x.g>0?'pos':x.g<0?'neg':''}">${eur(x.g)}</b><small>${x.w}/${x.p} gagnés${x.r?` · ${x.r} remb.`:''}</small></div>`).join('')}</div>
  <p class="note" style="margin:10px 0 0">Les 3 niveaux joués ensemble : <b class="${tot>0?'pos':tot<0?'neg':''}">${eur(tot)}</b> pour ${(LT.reduce((a,[,x])=>a+x.p,0)*rg.mise).toLocaleString('fr-FR')} € misés. Chaque match a ses 3 paris : un prudent, un équilibré, un risqué.</p></div>
@@ -1064,6 +1109,7 @@ document.addEventListener('click',e=>{const t=e.target;let x;
  if(x=t.closest('[data-golg]')){store.set('lg',x.dataset.golg);lgMode='now';renderTbl();return}
  if(t.closest('[data-allbets]')){allBets=!allBets;if(t.closest('#simOut')){$('#simOut').innerHTML=detailHTML(SIM,false,'sim');$('#simOut').querySelectorAll('.calc').forEach(calcRun)}else renderDet();return}
  if(t.id==='helpX'){store.set('help',0);$('#help').hidden=true;return}
+ if(x=t.closest('[data-live]')){fetchLive();return}
  if(x=t.closest('[data-lv]')){LV=x.dataset.lv;store.set('lvl',LV);setLv();return}
  if(x=t.closest('[data-rc]')){RC=x.dataset.rc;renderRes();return}
  if(x=t.closest('[data-ft]')){FT=x.dataset.ft;renderFiab();return}
