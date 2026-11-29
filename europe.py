@@ -27,7 +27,7 @@ from names import canonical, normalize
 
 log = logging.getLogger("europe")
 PARIS = ZoneInfo("Europe/Paris")
-CACHE = ROOT / "data" / "raw" / "espn"
+CACHE = ROOT / "data" / "raw" / "espn_v2"
 
 COMPS = {  # slug ESPN -> (code site, nom, Elo de départ d'un club inconnu)
     "uefa.champions": ("UCL", "Ligue des champions", 1560),
@@ -105,7 +105,7 @@ def _parse(e, slug):
                "h_id": h["team"]["id"], "h_nom": h["team"]["displayName"], "h_logo": h["team"].get("logo", ""),
                "a_id": a["team"]["id"], "a_nom": a["team"]["displayName"], "a_logo": a["team"].get("logo", ""),
                "hg": int(h["score"]) if done else None, "ag": int(a["score"]) if done else None}
-        odds = (c.get("odds") or [{}])[0]
+        odds = (c.get("odds") or [None])[0] or {}
         ml = odds.get("moneyline") or {}
         get = lambda side: _american(((ml.get(side) or {}).get("close") or {}).get("odds"))
         out["cotes"] = {"h": get("home"), "d": get("draw"), "a": get("away")}
