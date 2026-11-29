@@ -16,6 +16,7 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import clubs  # noqa: E402
+import espn_leagues  # noqa: E402
 import europe  # noqa: E402
 import logos  # noqa: E402
 import nations  # noqa: E402
@@ -174,6 +175,33 @@ def main():
         sim, n_rest = clubs.season_projection(div, data, p, of_up, today)
         matchs = clubs.upcoming_matches(div, data, p, fixtures, of_up, today)
         cur_teams = {r["equipe"] for r in sim}
+        cards = clubs.team_cards(data, cur_teams, today)
+        try:  # ESPN : stats de match (possession, tirs…) + calendrier complet avec horaires
+            evs = espn_leagues.events(div, today.date())
+            ids = espn_leagues.team_map(evs, cur_teams)
+            est, up = espn_leagues.season_stats(evs, ids), espn_leagues.upcoming(evs, ids, today.date())
+            log.info("%s ESPN : %d matchs, stats pour %d équipes, %d matchs à venir", div, len(evs), len(est), len(up))
+        except Exception as e:
+            log.warning("%s ESPN indisponible : %s", div, e)
+            est, up = {}, []
+        for t, c in cards.items():
+            c["stats"].update(est.get(t, {}))
+            cal = []
+            for d, hr, h, a in up:
+                if t not in (h, a) or h not in p["att"] or a not in p["att"]:
+                    continue
+                _, _, mk = clubs.predict_match(p, h, a)
+                me = h == t
+                cal.append({"date": d, "heure": hr, "adv": a if me else h, "dom": me,
+                            "p": [round(mk["1" if me else "2"], 3), round(mk["N"], 3), round(mk["2" if me else "1"], 3)]})
+                if len(cal) == 6:
+                    break
+            c["calendrier"] = cal
+        times = {(h, a): (d, hr) for d, hr, h, a in up}
+        for m in matchs:  # horaires manquants (calendrier openfootball sans heure)
+            x = times.get((m["dom"], m["ext"]))
+            if x and x[1] and abs((pd.Timestamp(x[0]) - pd.Timestamp(m["date"])).days) <= 1:
+                m["date"], m["heure"] = x  # ESPN, déjà converti en heure de Paris
         out["ligues"][div] = {
             "nom": cfg["nom"], "pays": cfg["pays"], "drapeau": cfg["drapeau"],
             "ldc": cfg["ldc"], "relegation": cfg["relegation"],
@@ -184,7 +212,7 @@ def main():
             "xg_part": round(p["xg_share"], 3), "classement": sim, "matchs_restants": n_rest,
             "derniere_journee": data[data.season == cur].date.max().strftime("%Y-%m-%d")
             if (data.season == cur).any() else None,
-            "equipes": clubs.team_cards(data, cur_teams, today),
+            "equipes": cards,
         }
         out["matchs"] += matchs
         if not args.no_backtest:
@@ -229,7 +257,8 @@ def main():
         keep = {t for lg in out["ligues"].values() for t in lg["equipes"]} | \
                {c["equipe"] for c in eu["classement"]} | {m[s] for m in eu["a_venir"] for s in ("dom", "ext")}
         out["europe"] = {"classement": eu["classement"], "modele": eu["modele"],
-                         "elo": {k: v for k, v in eu["elo"].items() if k in keep}}
+                         "elo": {k: v for k, v in eu["elo"].items() if k in keep},
+                         "courbes": {k: v for k, v in eu["courbes"].items() if k in keep}}
         out["matchs"] += eu["a_venir"]
         out["sources"]["EUR"] = {"matchs": "ESPN", "championnats": "football-data.co.uk"}
         if not args.no_backtest:

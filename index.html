@@ -251,6 +251,22 @@ select{font:600 15px Inter,sans-serif;height:48px;padding:0 14px;border-radius:1
 .bx small{font-size:13px;color:var(--mute)}.bx b{font-size:clamp(28px,5vw,40px);font-weight:700;letter-spacing:-.03em;line-height:1;text-align:right}
 .bx.big{grid-column:span 2}.bx.big b{color:var(--accTx)}.bx.big b{font-size:clamp(40px,8vw,60px)}
 .fig{position:relative;height:260px}.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.cal5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.cal5>*{background:var(--c2);border-radius:14px;padding:0 4px 8px;display:grid;justify-items:center;gap:4px;text-align:center;overflow:hidden;font-size:11.5px;color:var(--mute)}
+.cal5 i{display:block;height:5px;width:calc(100% + 8px);background:var(--dc);margin-bottom:4px}
+.cal5 b{font-size:15px;color:var(--ink)}.cal5 em{font-style:normal;font-weight:700;color:var(--dc);font-size:11px}
+.cal5 span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dleg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--mute);margin-top:10px}.dleg span{display:inline-flex;align-items:center;gap:5px}.dleg span::before{content:"";width:9px;height:9px;border-radius:3px;background:var(--dc)}
+.curve svg{width:100%;height:130px;display:block;overflow:visible}
+.curve .k{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}.curve .k b{font-size:24px}
+.st{display:grid;grid-template-columns:minmax(0,1fr) auto 38px;gap:4px 10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+.st:last-child{border:0}.st b{font-size:14.5px;text-align:right}.st small{color:var(--mute);font-size:12px;text-align:right}
+.st .pbar{grid-column:1/-1;margin:2px 0 0;height:4px}
+.duel{display:grid;grid-template-columns:60px minmax(0,1fr) 60px;gap:4px 8px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);font-size:13px;text-align:center}
+.duel:last-child{border:0}.duel b{font-size:14.5px;font-weight:600;white-space:nowrap}.duel b.bt{color:var(--accTx);font-weight:800}.duel span{color:var(--mute)}
+.duel .db{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:4px;height:4px}.duel .db i{border-radius:4px;background:var(--c3);display:block;height:100%}
+.duel .db i:first-child{justify-self:end}.duel .db i.bt{background:var(--acc)}
+.dh{display:grid;grid-template-columns:60px minmax(0,1fr) 60px;gap:8px;align-items:center;margin-bottom:4px;justify-items:center}
 /* chargement */
 .sk{border-radius:20px;background:linear-gradient(90deg,var(--c1) 0%,var(--c2) 50%,var(--c1) 100%);background-size:200% 100%;animation:shim 1.3s linear infinite;margin-bottom:8px}
 @keyframes shim{to{background-position:-200% 0}}
@@ -566,6 +582,7 @@ function detailHTML(m,closable,src='det'){const p=m.p,k1=p['1']>=p['2'],c=m.ctx;
   <div class="fr"><button class="tm" data-team="${esc(m.ext)}">${crest(m.ext,null,'',m.logo_ext||'')}<span>${esc(m.ext)}</span></button>${dots(c.ext.forme)}</div>
   <div class="rec"><div>${esc(m.dom)} à domicile<b>${r1.v} V · ${r1.n} N · ${r1.d} D</b>${r1.bp} buts pour, ${r1.bc} contre</div>
   <div>${esc(m.ext)} à l'extérieur<b>${r2.v} V · ${r2.n} N · ${r2.d} D</b>${r2.bp} buts pour, ${r2.bc} contre</div></div></div>`;
+  h+=duelHTML(m);
   h+=`<div class="blk"><h3>Confrontations <span>${H.matchs.length?H.matchs.length+' derniers matchs':''}</span></h3>${H.matchs.length?`<div class="h2s"><div><b>${H.v_dom}</b>${esc(m.dom)}</div><div><b>${H.n}</b>Nuls</div><div><b>${H.v_ext}</b>${esc(m.ext)}</div></div>`+
    H.matchs.map(x=>`<div class="lst"><span class="note">${esc(x.date)}</span><span>${esc(x.dom)} – ${esc(x.ext)}</span><b>${esc(x.score)}</b></div>`).join(''):'<p class="note" style="margin:0">Aucune confrontation sur les 3 dernières saisons.</p>'}</div>`}
  const g=grid(m.lh,m.la,rhoOf(m),5),mx=Math.max(...g.flat());
@@ -580,6 +597,47 @@ function selectMatch(id,open){sel=id;allBets=false;$$('#list .mr').forEach(b=>b.
 function openMatch(id){const v=curView();if(desk()&&v==='matchs'&&MODE==='avenir'){selectMatch(id,true);history.replaceState(null,'','#match='+enc(id))}else go('#match='+enc(id))}
 function go(h){inApp=true;location.hash=h}
 function goBack(){if(inApp)history.back();else location.hash='#'+lastView}
+
+
+// ---------- stats, calendrier de difficulté, courbe de niveau
+const ST=[['bp','Buts marqués par match','n',1],['bc','Buts encaissés par match','n',-1],['xg','xG par match','n',1],['xga','xG concédés par match','n',-1],
+ ['tirs','Tirs par match','n',1],['cadres','Tirs cadrés par match','n',1],['cadres_c','Tirs cadrés concédés par match','n',-1],['poss','Possession moyenne','p100',1],
+ ['corners','Corners par match','n',1],['fautes','Fautes par match','n',0],['jaunes','Cartons jaunes par match','n',0],
+ ['o25','Matchs à 3 buts ou plus','p',0],['btts','Les deux équipes marquent','p',0],['cs','Matchs sans encaisser','p',1],['sans_marquer','Matchs sans marquer','p',-1]];
+const fmtS=(v,f)=>v==null?'–':f==='p'?Math.round(v*100)+' %':f==='p100'?Math.round(v)+' %':fx(v,1);
+function statsOf(name){for(const [k,L] of Object.entries(D.ligues)){const c=L.equipes&&L.equipes[name];if(c&&c.stats)return{s:c.stats,lg:k,L}}return null}
+function rankOf(L,key,name,sense){const v=Object.entries(L.equipes||{}).map(([n,c])=>[n,c.stats&&c.stats[key]]).filter(x=>x[1]!=null);
+ v.sort((a,b)=>sense<0?a[1]-b[1]:b[1]-a[1]);const i=v.findIndex(x=>x[0]===name);return{r:i+1,n:v.length,max:Math.max(...v.map(x=>x[1]))}}
+function statsHTML(name){const S=statsOf(name);if(!S||!S.s.j)return'';
+ const rows=ST.filter(([k])=>S.s[k]!=null).map(([k,l,f,sense])=>{const R=rankOf(S.L,k,name,sense),w=R.max?S.s[k]/R.max*100:0;
+  return `<div class="st"><span>${l}</span><b>${fmtS(S.s[k],f)}</b><small>${sense?R.r+'<sup>e</sup>':''}</small><div class="pbar"><i style="width:${w}%"></i></div></div>`}).join('');
+ return `<div class="blk"><h3>Statistiques <span>${S.s.j} matchs de championnat · rang sur ${Object.keys(S.L.equipes).length}</span></h3>${rows}</div>`}
+function duelHTML(m){const A=statsOf(m.dom),B=statsOf(m.ext);if(!A||!B||!A.s.j||!B.s.j)return'';
+ const rows=ST.filter(([k])=>A.s[k]!=null&&B.s[k]!=null).map(([k,l,f,sense])=>{const a=A.s[k],b=B.s[k],mx=Math.max(a,b)||1,wa=sense&&(sense>0?a>b:a<b),wb=sense&&(sense>0?b>a:b<a);
+  return `<div class="duel"><b class="${wa?'bt':''}">${fmtS(a,f)}</b><span>${l}</span><b class="${wb?'bt':''}">${fmtS(b,f)}</b><div class="db"><i class="${wa?'bt':''}" style="width:${a/mx*100}%"></i><i class="${wb?'bt':''}" style="width:${b/mx*100}%"></i></div></div>`}).join('');
+ return `<div class="blk"><h3>Duel en chiffres <span>moyennes de la saison en championnat</span></h3><div class="dh">${crest(m.dom,null,'',m.logo_dom||'')}<span class="note">${esc(m.dom)} – ${esc(m.ext)}</span>${crest(m.ext,null,'',m.logo_ext||'')}</div>${rows}</div>`}
+const DIFF=[[.6,'Facile','var(--win)'],[.45,'Abordable','#9fd36b'],[.3,'Difficile','#ffb020'],[-1,'Très difficile','var(--lose)']];
+const diffOf=pv=>DIFF.find(d=>pv>=d[0]);
+function teamCal(name,card){const out=new Map();
+ for(const c of (card&&card.calendrier)||[])out.set(c.date+'|'+c.adv,{...c,comp:Object.keys(D.ligues).find(k=>D.ligues[k].equipes&&D.ligues[k].equipes[name])});
+ for(const m of D.matchs){if(m.dom!==name&&m.ext!==name)continue;const me=m.dom===name,adv=me?m.ext:m.dom;
+  out.set(m.date+'|'+adv,{date:m.date,heure:m.heure,adv,dom:me,p:[me?m.p['1']:m.p['2'],m.p.N,me?m.p['2']:m.p['1']],id:m.id,comp:m.comp,logo:me?m.logo_ext:m.logo_dom,code:m.comp==='NAT'?(me?m.code_ext:m.code_dom):null})}
+ return [...out.values()].sort((a,b)=>a.date.localeCompare(b.date)||(a.heure||'').localeCompare(b.heure||'')).slice(0,5)}
+function calHTML(name,card){const c=teamCal(name,card);if(!c.length)return'';
+ return `<div class="blk"><h3>Calendrier <span>difficulté des 5 prochains matchs</span></h3><div class="cal5">${c.map(x=>{const d=diffOf(x.p[0]);
+  return `<${x.id?'button data-id="'+esc(x.id)+'"':'div'} style="--dc:${d[2]}" title="${esc(x.adv+' · '+d[1])}"><i></i><span>${esc(relDay(x.date)==="Aujourd'hui"?'Auj.':dDM(x.date))}</span>${crest(x.adv,x.code,'',x.logo||'')}<span>${x.dom?'Domicile':'Extérieur'}</span><b>${pr(x.p[0])}</b><em>${d[1]}</em></${x.id?'button':'div'}>`}).join('')}</div>
+ <div class="dleg">${DIFF.map(d=>`<span style="--dc:${d[2]}">${d[1]}</span>`).join('')}</div><p class="note" style="margin:8px 0 0">% = chances de victoire de ${esc(name)}.</p></div>`}
+function curveHTML(name){const C=D.europe&&D.europe.courbes&&D.europe.courbes[name];if(!C||C.length<3)return'';
+ const W=300,H=120,v=C.map(x=>x[1]),lo=Math.min(...v)-10,hi=Math.max(...v)+10,t0=new Date(C[0][0]).getTime(),t1=new Date(C[C.length-1][0]).getTime()||t0+1;
+ const X=d=>(new Date(d).getTime()-t0)/((t1-t0)||1)*W,Y=e=>H-((e-lo)/(hi-lo))*H,pts=C.map(x=>`${X(x[0]).toFixed(1)},${Y(x[1]).toFixed(1)}`).join(' ');
+ const dl=v[v.length-1]-v[0],months=[];let d=new Date(C[0][0]);d.setDate(1);d.setMonth(d.getMonth()+1);while(d.getTime()<=t1){months.push(new Date(d));d.setMonth(d.getMonth()+1)}
+ return `<div class="blk curve"><h3>Niveau sur la saison ${qm('elo')}<span>indice Elo après chaque match</span></h3>
+ <div class="k"><b>${v[v.length-1]}</b><span class="${dl>0?'pos':dl<0?'neg':'note'}" style="font-weight:700">${dl>0?'+':''}${dl} depuis le début de saison</span></div>
+ <svg viewBox="0 0 ${W} ${H+18}" preserveAspectRatio="none" role="img" aria-label="Évolution de l'indice Elo de ${esc(name)}">
+ <defs><linearGradient id="cg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="var(--acc)" stop-opacity=".35"/><stop offset="1" stop-color="var(--acc)" stop-opacity="0"/></linearGradient></defs>
+ ${months.map(m=>`<line x1="${X(m)}" x2="${X(m)}" y1="0" y2="${H}" stroke="var(--line)" vector-effect="non-scaling-stroke"/><text x="${X(m)+3}" y="${H+14}" font-size="10" fill="var(--mute)">${m.toLocaleDateString('fr-FR',{month:'short'}).replace('.','')}</text>`).join('')}
+ <polygon points="0,${H} ${pts} ${W},${H}" fill="url(#cg)"/><polyline points="${pts}" fill="none" stroke="var(--acc)" stroke-width="2.5" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>
+ <circle cx="${X(C[C.length-1][0])}" cy="${Y(v[v.length-1])}" r="4" fill="var(--acc)"/></svg></div>`}
 
 // ---------- fiche équipe
 const nowTable=L=>[...L.classement].sort((a,b)=>b.pts-a.pts||(b.bp-b.bc)-(a.bp-a.bc)||b.bp-a.bp);
@@ -612,15 +670,15 @@ function teamHTML(name){const t=teamData(name),L=t.L;
  if(t.nat){k.unshift(['Rang mondial',t.nat.rang+'<small style="font-size:13px;color:var(--mute)">e</small>']);k.push(['Sur 12 mois',(t.nat.evol>0?'+':'')+t.nat.evol])}
  if(!L&&t.eloRank)k.unshift(['Rang européen',t.eloRank+'<small style="font-size:13px;color:var(--mute)">e</small>']);
  if(k.length)h+=`<div class="k4">${k.slice(0,4).map(x=>`<div><small>${x[0]}${x[2]?' '+qm(x[2]):''}</small><b>${x[1]}</b></div>`).join('')}</div>`;
+ h+='<!--CAL-->';
  if(L)h+=`<div class="blk"><h3>Fin de saison <span>simulée 20 000 fois</span></h3>${[['Titre',t.proj.titre],['Top '+L.ldc,t.proj.ldc],['Relégation',t.proj.releg]].map(([l,v])=>`<div class="sbar"><span>${l}</span><div class="pbar"><i style="width:${v*100}%;${l==='Relégation'?'background:var(--lose)':''}"></i></div><b>${pr(v)}</b></div>`).join('')}</div>`;
  if(t.forme&&t.forme.length){h+=`<div class="blk"><h3>Forme <span>du plus ancien au plus récent</span></h3><div class="dots" style="margin-bottom:8px">${t.forme.map(x=>`<span class="d${x.res||x}">${x.res||x}</span>`).join('')}</div>
   ${t.forme[0].adv?[...t.forme].reverse().map(x=>`<div class="lst"><span class="note">${esc(x.date)}</span><span>${x.dom?'vs':'à'} ${esc(x.adv)}</span><b class="d${x.res}">${esc(x.score)}</b></div>`).join(''):''}</div>`}
  const C=t.card;
  if(C)h+=`<div class="blk"><h3>Cette saison</h3><div class="rec" style="margin:0"><div>À domicile<b>${C.dom.v} V · ${C.dom.n} N · ${C.dom.d} D</b>${C.dom.bp} buts pour, ${C.dom.bc} contre</div><div>À l'extérieur<b>${C.ext.v} V · ${C.ext.n} N · ${C.ext.d} D</b>${C.ext.bp} buts pour, ${C.ext.bc} contre</div></div>
   ${serTxt(C.series).length?`<div class="ser" style="margin-top:10px">${serTxt(C.series).map(s=>`<span>${esc(s)}</span>`).join('')}</div>`:''}</div>`;
- if(t.next.length)h+=`<div class="blk"><h3>Prochains matchs</h3>${t.next.map(m=>{const me=m.dom===name,adv=me?m.ext:m.dom,pw=me?m.p['1']:m.p['2'];
-  return `<button class="lst" data-id="${esc(m.id)}" ><span class="note">${esc(relDay(m.date))}</span><span>${clogo(m.comp,14)} ${me?'vs':'à'} ${esc(adv)}</span><b>${pr(pw)} <small class="note">victoire</small></b></button>`}).join('')}</div>`;
- else h+=`<p class="note">Aucun match prévu dans les ${D.nations&&t.nat?30:10} prochains jours.</p>`;
+ const cal=calHTML(name,t.card);h=h.replace('<!--CAL-->',cal||`<p class="note">Aucun match prévu prochainement.</p>`);
+ h+=curveHTML(name)+statsHTML(name);
  return h}
 function openSheet(html,cls=''){$('#sheet').className='sheet '+cls;$('#sheet').innerHTML=html;$('#ovl').classList.add('open');$('#sheet').scrollTop=0;document.body.style.overflow='hidden';countUp($('#sheet'))}
 function closeSheet(){$('#ovl').classList.remove('open');document.body.style.overflow='';$('#sheet').innerHTML=''}

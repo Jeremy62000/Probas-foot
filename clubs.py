@@ -1,6 +1,7 @@
 """Clubs : chargement des 5 championnats, ajustement du modèle, prédictions, simulation, backtest."""
 import logging
-from datetime import timedelta
+from datetime import datetime, timedelta, time as dtime
+from zoneinfo import ZoneInfo
 
 import numpy as np
 import pandas as pd
@@ -120,6 +121,21 @@ def _f(x):
     return None if x is None or pd.isna(x) else float(x)
 
 
+LONDON, PARIS = ZoneInfo("Europe/London"), ZoneInfo("Europe/Paris")
+
+
+def _to_paris(day, hour):
+    """Les horaires de football-data sont à l'heure anglaise : conversion en heure de Paris."""
+    try:
+        h = str(hour or "").strip()[:5]
+        if not h or ":" not in h:
+            return day, ""
+        dt = datetime.combine(pd.Timestamp(day).date(), dtime.fromisoformat(h.zfill(5)), LONDON).astimezone(PARIS)
+        return pd.Timestamp(dt.date()), dt.strftime("%H:%M")
+    except Exception:
+        return day, ""
+
+
 def upcoming_matches(div, data, p, fixtures, of_upcoming, today):
     cur = season_start_year(today)
     teams = _season_teams(data, cur) or (set(of_upcoming.home) if len(of_upcoming) else set())
@@ -138,6 +154,8 @@ def upcoming_matches(div, data, p, fixtures, of_upcoming, today):
                 rows.append(r)
     out = []
     for r in rows:
+        r = dict(r)
+        r["date"], r["time"] = _to_paris(r["date"], r.get("time"))
         h, a = match_to_set(r["home"], teams), match_to_set(r["away"], teams)
         if not h or not a or h not in p["att"] or a not in p["att"]:
             continue
@@ -149,7 +167,7 @@ def upcoming_matches(div, data, p, fixtures, of_upcoming, today):
         out.append({
             "id": f"{div}-{r['date']:%Y%m%d}-{h}-{a}".replace(" ", "_"),
             "comp": div, "date": r["date"].strftime("%Y-%m-%d"),
-            "heure": str(r.get("time") or "")[:5], "dom": h, "ext": a,
+            "heure": r["time"], "dom": h, "ext": a,
             "lh": round(lh, 2), "la": round(la, 2), "p": mk,
             "marche": {"1N2": m1[0] if m1 else None, "marge": m1[1] if m1 else None,
                        "o25": m2[0][0] if m2 else None},
@@ -181,7 +199,28 @@ def team_cards(data, teams, today):
                   "dom": context.record(context._results(d, t, end, "dom")),
                   "ext": context.record(context._results(d, t, end, "ext")),
                   "series": context.streaks(context._results(data, t, end)),
-                  "total": context.record(allr)}
+                  "total": context.record(allr), "stats": _goal_stats(d, t)}
+    return out
+
+
+def _goal_stats(d, t):
+    """Moyennes de buts et pourcentages utiles aux paris, sur la saison en cours."""
+    m = d[(d.home == t) | (d.away == t)]
+    n = len(m)
+    if not n:
+        return {"j": 0}
+    home = (m.home == t).values
+    gf = np.where(home, m.hg, m.ag).astype(float)
+    ga = np.where(home, m.ag, m.hg).astype(float)
+    tot = gf + ga
+    out = {"j": n, "bp": round(gf.mean(), 2), "bc": round(ga.mean(), 2),
+           "o15": round(float((tot > 1.5).mean()), 3), "o25": round(float((tot > 2.5).mean()), 3),
+           "btts": round(float(((gf > 0) & (ga > 0)).mean()), 3), "cs": round(float((ga == 0).mean()), 3),
+           "sans_marquer": round(float((gf == 0).mean()), 3)}
+    if "xg_h" in m and m.xg_h.notna().sum() >= max(3, n // 2):
+        xf = np.where(home, m.xg_h, m.xg_a).astype(float)
+        xa = np.where(home, m.xg_a, m.xg_h).astype(float)
+        out["xg"], out["xga"] = round(float(np.nanmean(xf)), 2), round(float(np.nanmean(xa)), 2)
     return out
 
 

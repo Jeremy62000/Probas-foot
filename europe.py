@@ -99,6 +99,26 @@ def _col(team):
     return ""
 
 
+STATS = {"possessionPct": "poss", "totalShots": "tirs", "shotsOnTarget": "cadres",
+         "wonCorners": "corners", "foulsCommitted": "fautes"}
+
+
+def _stats(comp, c, tid):
+    """Statistiques d'équipe d'un match terminé (possession, tirs, corners, fautes, cartons)."""
+    raw = {x.get("name"): x.get("displayValue") for x in comp.get("statistics") or []}
+    out = {}
+    for k, v in STATS.items():
+        try:
+            out[v] = float(raw[k])
+        except (KeyError, TypeError, ValueError):
+            pass
+    det = [d for d in c.get("details") or [] if (d.get("team") or {}).get("id") == tid]
+    if out:
+        out["jaunes"] = sum(bool(d.get("yellowCard")) for d in det)
+        out["rouges"] = sum(bool(d.get("redCard")) for d in det)
+    return out
+
+
 def _parse(e, slug):
     try:
         c = e["competitions"][0]
@@ -114,7 +134,10 @@ def _parse(e, slug):
                "h_id": h["team"]["id"], "h_nom": h["team"]["displayName"], "h_logo": h["team"].get("logo", ""),
                "a_id": a["team"]["id"], "a_nom": a["team"]["displayName"], "a_logo": a["team"].get("logo", ""),
                "h_col": _col(h["team"]), "a_col": _col(a["team"]),
+               "h_court": h["team"].get("shortDisplayName", ""), "a_court": a["team"].get("shortDisplayName", ""),
                "hg": int(h["score"]) if done else None, "ag": int(a["score"]) if done else None}
+        if done:
+            out["h_st"], out["a_st"] = _stats(h, c, h["team"]["id"]), _stats(a, c, a["team"]["id"])
         odds = (c.get("odds") or [None])[0] or {}
         ml = odds.get("moneyline") or {}
         get = lambda side: _american(((ml.get(side) or {}).get("close") or {}).get("odds"))
@@ -235,7 +258,7 @@ def _match(nom, pool):
 
 # ---------------------------------------------------------------- Elo
 def elo_history(matches: pd.DataFrame, first_season_end):
-    elo, pre_h, pre_a = {}, [], []
+    elo, pre_h, pre_a, post_h, post_a = {}, [], [], [], []
     for r in matches.itertuples():
         for t, prior in ((r.home, r.prior_h), (r.away, r.prior_a)):
             if t not in elo:
@@ -250,7 +273,8 @@ def elo_history(matches: pd.DataFrame, first_season_end):
         delta = (K_EUR if r.kind == "eur" else K_DOM) * g * (w - we)
         elo[r.home] = eh + delta
         elo[r.away] = ea - delta
-    return elo, matches.assign(elo_h=pre_h, elo_a=pre_a)
+        post_h.append(elo[r.home]); post_a.append(elo[r.away])
+    return elo, matches.assign(elo_h=pre_h, elo_a=pre_a, post_h=post_h, post_a=post_a)
 
 
 def fit_goals(m: pd.DataFrame):
@@ -362,7 +386,16 @@ def build(big5: dict, today):
     seen = set(eur.home) | set(eur.away)
     ranking = sorted(((disp(k), round(v)) for k, v in elo.items() if k in seen), key=lambda x: -x[1])[:80]
     elo_out = {disp(k): round(v) for k, v in elo.items() if k in seen or not k.startswith("espn:")}
-    return {"a_venir": upcoming, "modele": gm, "elo": elo_out,
+    # courbe de niveau de la saison : Elo après chaque match (championnat + Europe)
+    cs = M[M.date >= season_start]
+    courbes = {}
+    for r in cs.itertuples():
+        for k, pre, post in ((r.home, r.elo_h, r.post_h), (r.away, r.elo_a, r.post_a)):
+            n = disp(k)
+            if n not in courbes:
+                courbes[n] = [[(season_start).strftime("%Y-%m-%d"), round(pre)]]
+            courbes[n].append([r.date.strftime("%Y-%m-%d"), round(post)])
+    return {"a_venir": upcoming, "modele": gm, "elo": elo_out, "courbes": courbes,
             "classement": [{"rang": i + 1, "equipe": n, "elo": v, "logo": logo_of.get(n, "")}
                            for i, (n, v) in enumerate(ranking)]}, recs
 
