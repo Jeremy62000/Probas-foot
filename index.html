@@ -371,7 +371,7 @@ const addD=(d,n)=>{const t=new Date(d+'T12:00');t.setDate(t.getDate()+n);return 
 const relDay=d=>{const r=D.date_ref;return d===r?"Aujourd'hui":d===addD(r,-1)?'Hier':d===addD(r,1)?'Demain':dShort(d)};
 const desk=()=>matchMedia('(min-width:1000px)').matches;
 let D=null,sel=null,CUR=null,SIM=null,combo=store.get('combo',[]),ROWS=[],ttype='all',tcomp='all',lgMode='proj',allBets=false,
- DAY=null,COMPF=store.get('comp','all'),SORT=store.get('sort','heure'),MODE='avenir',FAV=new Set(store.get('favs',[])),IDX=[],inApp=false,lastView='matchs',deferred=null;
+ DAY=null,COMPF=store.get('comp','all')==='fav'?'fav':'all',SORT=store.get('sort','heure'),MODE='avenir',FAV=new Set(store.get('favs',[])),IDX=[],inApp=false,lastView='matchs',deferred=null;
 
 // ---------- icônes
 const SV=(p,f='none')=>`<svg viewBox="0 0 24 24" fill="${f}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
@@ -481,10 +481,10 @@ function row(m,showComp){const[h,hc,hl]=side(m,'dom'),[a,ac,al]=side(m,'ext'),[s
  <div class="tc">${showComp?clogo(m.comp,16):''}<b>${esc(m.heure||'–')}</b><small>${esc(m.heure?dDM(m.date):'heure à venir')}</small></div><div class="tm a">${crest(a,ac,'',al)}<span>${esc(a)}${fs(a)}</span></div></div>
  ${pb3(m.p)}
  <div class="say1"><span>${q?`<i class="qd ${q[1]}" title="${q[0]}"></i> `:''}Le plus probable : <b>${esc(LAB[sk](m))}</b> <span class="nw">${pr(sv)}</span></span></div></button>`}
-function renderList(){renderDays();$('#comps').innerHTML=pillsHTML(COMPF,'data-comp');
+function renderList(){renderDays();$('#comps').innerHTML=pillsHTML(COMPF,'data-comp');{const o=$('#comps .pill.on');if(o)o.scrollIntoView({block:'nearest',inline:'nearest'})}
  $$('#sortSeg button').forEach(b=>b.classList.toggle('on',b.dataset.sort===SORT));
  const L=dayList();renderBento(L);
- if(!L.length){$('#list').innerHTML=`<p class="note">${COMPF==='fav'?(FAV.size?'Aucun match de tes favoris ce jour-là. Choisis « Tous » pour voir les prochains.':"Pas encore de favoris : ouvre une équipe et touche l'étoile pour la suivre."):'Aucun match pour ces filtres.'}</p>`;return}
+ if(!L.length){$('#list').innerHTML=`<p class="note">${COMPF==='fav'?(FAV.size?'Aucun match de tes favoris ce jour-là. Choisis « Tous » pour voir les prochains.':"Pas encore de favoris : ouvre une équipe et touche l'étoile pour la suivre."):`Aucun match de cette compétition ce jour-là.`}</p>${COMPF!=='all'?'<button class="more" data-comp="all">Voir toutes les compétitions</button>':''}`;return}
  let html='';
  if(SORT==='heure'){const ds=[...new Set(L.map(m=>m.date))];
   html=ds.map(d=>{const g=L.filter(m=>m.date===d);return (ds.length>1||DAY==='all'?`<div class="grp"><h2>${esc(relDay(d))}</h2><span>${g.length} match${g.length>1?'s':''}</span></div>`:'')+g.map(m=>row(m,true)).join('')}).join('')}
@@ -794,7 +794,7 @@ document.addEventListener('click',e=>{const t=e.target;let x;
  if(x=t.closest('[data-close]')){if(x.closest('#sheet')){sheetKind().includes('team')?goBack():closeSheet()}else{if(desk())return;inApp?history.back():(location.hash='#matchs')}return}
  if(x=t.closest('[data-team]')){go('#equipe='+enc(x.dataset.team));return}
  if(x=t.closest('[data-day]')){DAY=x.dataset.day;renderList();return}
- if(x=t.closest('[data-comp]')){COMPF=x.dataset.comp;store.set('comp',COMPF);MODE==='bilan'?renderBilan():renderList();return}
+ if(x=t.closest('[data-comp]')){COMPF=x.dataset.comp;store.set('comp',COMPF==='fav'?'fav':'all');MODE==='bilan'?renderBilan():renderList();return}
  if(x=t.closest('[data-sort]')){SORT=x.dataset.sort;store.set('sort',SORT);renderList();return}
  if(x=t.closest('[data-m2]')){setMode(x.dataset.m2);return}
  if(x=t.closest('[data-golg]')){store.set('lg',x.dataset.golg);lgMode='now';renderTbl();return}
