@@ -1,5 +1,13 @@
 """Configuration générale du pipeline."""
 from datetime import date
+from pathlib import Path
+
+# Racine du dépôt (dossier qui contient requirements.txt) et dossier du site (celui qui contient index.html).
+# Fonctionne avec les fichiers rangés en dossiers (pipeline/, site/) ou tous à la racine.
+ROOT = Path(__file__).resolve().parent
+while ROOT != ROOT.parent and not (ROOT / "requirements.txt").exists():
+    ROOT = ROOT.parent
+SITE = ROOT / "site" if (ROOT / "site" / "index.html").exists() else ROOT
 
 # Les 5 grands championnats
 LEAGUES = {

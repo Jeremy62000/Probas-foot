@@ -11,6 +11,7 @@ from urllib.parse import quote
 
 from names import canonical
 import sources
+from config import SITE
 
 log = logging.getLogger("logos")
 REPO = "luukhopman/football-logos"
@@ -19,7 +20,7 @@ FOLDERS = {
     "E0": "England - Premier League", "SP1": "Spain - LaLiga", "I1": "Italy - Serie A",
     "D1": "Germany - Bundesliga", "F1": "France - Ligue 1",
 }
-OUT = Path(__file__).resolve().parent.parent / "site" / "logos"
+OUT = SITE / "logos"
 
 
 def _slug(name: str) -> str:

@@ -18,10 +18,10 @@ from pathlib import Path
 import pandas as pd
 import requests
 
-from config import TIMEOUT, USER_AGENT, NATIONS_RESULTS_URL
+from config import TIMEOUT, USER_AGENT, NATIONS_RESULTS_URL, ROOT
 from names import canonical
 
-CACHE = Path(__file__).resolve().parent.parent / "data" / "raw"
+CACHE = ROOT / "data" / "raw"
 CACHE.mkdir(parents=True, exist_ok=True)
 SESSION = requests.Session()
 SESSION.headers["User-Agent"] = USER_AGENT

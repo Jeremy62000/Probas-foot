@@ -1,6 +1,6 @@
 """Point d'entrée : collecte -> modèles -> site/data.json
 
-    python pipeline/build.py            # exécution complète
+    python pipeline/build.py            # exécution complète (ou python build.py si tout est à la racine)
     python pipeline/build.py --no-backtest
 """
 import argparse
@@ -19,9 +19,9 @@ import clubs  # noqa: E402
 import logos  # noqa: E402
 import nations  # noqa: E402
 import sources  # noqa: E402
-from config import LEAGUES, season_start_year  # noqa: E402
+from config import LEAGUES, SITE, season_start_year  # noqa: E402
 
-OUT = Path(__file__).resolve().parent.parent / "site" / "data.json"
+OUT = SITE / "data.json"
 log = logging.getLogger("build")
 
 # marchés évalués dans le backtest
