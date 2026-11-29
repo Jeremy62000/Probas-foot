@@ -1,0 +1,110 @@
+"""Analyse : quelle stratégie de paris aurait rapporté le plus, sur les matchs passés ?
+
+Chaque match est prédit sans connaître la suite (validation semaine par semaine),
+puis on joue 10 € selon différentes règles, aux vraies cotes des bookmakers :
+  - « cloture » : cote de clôture (Pinnacle, sinon moyenne du marché) juste avant le match
+  - « max »     : meilleure cote disponible parmi les bookmakers suivis par football-data
+Résultat : analyse.json (pas publié sur le site).
+"""
+import json
+import logging
+import sys
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+import numpy as np
+import pandas as pd
+
+sys.path.insert(0, str(Path(__file__).resolve().parent / "pipeline"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import clubs  # noqa: E402
+from config import LEAGUES  # noqa: E402
+
+logging.basicConfig(level=logging.WARNING)
+TODAY = pd.Timestamp(pd.Timestamp.now(ZoneInfo("Europe/Paris")).date())
+MK = {"1": ("h", lambda h, a: h > a), "N": ("d", lambda h, a: h == a), "2": ("a", lambda h, a: h < a),
+      "o25": ("o25", lambda h, a: h + a > 2.5), "u25": ("u25", lambda h, a: h + a < 2.5)}
+
+rows = []
+for div in LEAGUES:
+    data, _, _ = clubs.load_league(div, TODAY)
+    look = {(r.date.strftime("%Y-%m-%d"), r.home, r.away): r for r in data.itertuples()}
+    for rec in clubs.backtest(div, data, TODAY):
+        r = look.get((rec["date"], rec["dom"], rec["ext"]))
+        if r is None:
+            continue
+        row = {"div": div, "date": rec["date"], "saison": int(r.season), "hg": rec["hg"], "ag": rec["ag"],
+               **{"p_" + k: rec["p"][k] for k in MK}}
+        for k, (o, _) in MK.items():
+            for kind, col in (("cl", f"odds_{o}"), ("max", f"max_{o}")):
+                v = getattr(r, col, np.nan)
+                row[f"{kind}_{k}"] = float(v) if v == v and v and v > 1 else np.nan
+        rows.append(row)
+
+df = pd.DataFrame(rows)
+df = df[df[[f"cl_{k}" for k in ("1", "N", "2")]].notna().all(axis=1)].reset_index(drop=True)
+WIN = {k: np.array([fn(h, a) for h, a in zip(df.hg, df.ag)]) for k, (_, fn) in MK.items()}
+
+
+def evaluate(name, picks, kind="cl"):
+    """picks : liste (index du match, marché). Mise 10 € par pari."""
+    prof, seas, divs = [], [], []
+    for i, k in picks:
+        o = df.at[i, f"{kind}_{k}"]
+        if not (o == o) or o <= 1:
+            continue
+        prof.append((o - 1) if WIN[k][i] else -1.0)
+        seas.append(df.at[i, "saison"]); divs.append(df.at[i, "div"])
+    if len(prof) < 30:
+        return None
+    p = np.array(prof)
+    out = {"strategie": name, "cotes": kind, "paris": len(p), "reussite": round(float((p > 0).mean()), 3),
+           "roi": round(float(p.mean()), 4), "gain_10e": round(float(p.sum() * 10), 1),
+           "erreur_type_roi": round(float(p.std(ddof=1) / np.sqrt(len(p))), 4)}
+    for s in sorted(set(seas)):
+        m = np.array(seas) == s
+        out[f"roi_{s}"] = round(float(p[m].mean()), 4) if m.sum() >= 15 else None
+        out[f"n_{s}"] = int(m.sum())
+    out["par_ligue"] = {d: round(float(p[np.array(divs) == d].mean()), 3) for d in sorted(set(divs))}
+    return out
+
+
+S = []
+N = len(df)
+for kind in ("cl", "max"):
+    pick = lambda f: [(i, k) for i in range(N) for k in [f(i)] if k]  # noqa: E731
+    S.append(evaluate("Favori du modèle (1N2)", pick(lambda i: max(("1", "N", "2"), key=lambda k: df.at[i, "p_" + k])), kind))
+    S.append(evaluate("Favori du bookmaker", pick(lambda i: min(("1", "N", "2"), key=lambda k: df.at[i, "cl_" + k])), kind))
+    S.append(evaluate("Outsider du bookmaker", pick(lambda i: max(("1", "2"), key=lambda k: df.at[i, "cl_" + k])), kind))
+    for k, lab in (("1", "Toujours domicile"), ("N", "Toujours nul"), ("2", "Toujours extérieur"),
+                   ("o25", "Toujours +2,5 buts"), ("u25", "Toujours -2,5 buts")):
+        S.append(evaluate(lab, [(i, k) for i in range(N)], kind))
+    for k in MK:
+        for t in (0.5, 0.6, 0.65, 0.7, 0.75, 0.8):
+            S.append(evaluate(f"{k} si proba ≥ {int(t*100)} %", [(i, k) for i in range(N) if df.at[i, "p_" + k] >= t], kind))
+    # value bets : le modèle voit plus de chances que la cote n'en donne
+    for e in (0.0, 0.05, 0.1, 0.15, 0.2, 0.3):
+        for k in MK:
+            S.append(evaluate(f"Value {k} (avantage ≥ {int(e*100)} %)",
+                              [(i, k) for i in range(N) if df.at[i, "p_" + k] * (df.at[i, "cl_" + k] or 0) >= 1 + e], kind))
+        S.append(evaluate(f"Value tous marchés (avantage ≥ {int(e*100)} %)",
+                          [(i, k) for i in range(N) for k in MK if df.at[i, "p_" + k] * (df.at[i, "cl_" + k] or 0) >= 1 + e], kind))
+        for lo, hi in ((1.0, 1.6), (1.6, 2.5), (2.5, 4.0), (4.0, 99)):
+            S.append(evaluate(f"Value tous marchés (avantage ≥ {int(e*100)} %, cote {lo}–{hi})",
+                              [(i, k) for i in range(N) for k in MK
+                               if df.at[i, "p_" + k] * (df.at[i, "cl_" + k] or 0) >= 1 + e
+                               and lo <= (df.at[i, "cl_" + k] or 0) < hi], kind))
+    # règle de l'onglet Résultats, limitée aux paris dont on a la vraie cote
+    def regle(i):
+        c = [(df.at[i, "p_" + k], k) for k in MK if df.at[i, "p_" + k] > 0.75 and (df.at[i, f"{kind}_{k}"] or 0) >= 1.10]
+        return max(c)[1] if c else None
+    S.append(evaluate("Règle de l'onglet Résultats (> 75 %, cote ≥ 1,10)", pick(regle), kind))
+
+S = [s for s in S if s]
+S.sort(key=lambda s: -s["gain_10e"])
+res = {"matchs": N, "periode": [df.date.min(), df.date.max()], "saisons": sorted(df.saison.unique().tolist()),
+       "par_ligue_matchs": df.div.value_counts().to_dict(), "strategies": S}
+Path("analyse.json").write_text(json.dumps(res, ensure_ascii=False, indent=1, default=float), encoding="utf-8")
+print(json.dumps({k: v for k, v in res.items() if k != "strategies"}, default=float))
+for s in S[:25]:
+    print(s["strategie"], s["cotes"], s["paris"], s["roi"], s["gain_10e"])
