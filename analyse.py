@@ -100,6 +100,31 @@ for kind in ("cl", "max"):
         return max(c)[1] if c else None
     S.append(evaluate("Règle de l'onglet Résultats (> 75 %, cote ≥ 1,10)", pick(regle), kind))
 
+
+# ---------------------------------------------------------------- cotes >= 1,50 uniquement
+S2 = []
+for kind in ("cl", "max"):
+    ok = lambda i, k: (df.at[i, "cl_" + k] or 0) >= 1.5  # noqa: E731
+    for k in MK:
+        for lo, hi in ((0.3, 0.4), (0.4, 0.5), (0.5, 0.6), (0.6, 0.7), (0.35, 0.55), (0.45, 0.65)):
+            S2.append(evaluate(f"{k} proba {int(lo*100)}-{int(hi*100)} % (cote ≥ 1,50)",
+                               [(i, k) for i in range(N) if lo <= df.at[i, "p_" + k] < hi and ok(i, k)], kind))
+        for e in (0.0, 0.05, 0.1):
+            S2.append(evaluate(f"{k} value ≥ {int(e*100)} % (cote ≥ 1,50)",
+                               [(i, k) for i in range(N) if ok(i, k) and df.at[i, "p_" + k] * df.at[i, "cl_" + k] >= 1 + e], kind))
+        for lo, hi in ((1.5, 1.8), (1.8, 2.2), (2.2, 3.0), (3.0, 5.0)):
+            S2.append(evaluate(f"{k} cote {lo}-{hi}", [(i, k) for i in range(N) if lo <= (df.at[i, "cl_" + k] or 0) < hi], kind))
+            S2.append(evaluate(f"{k} cote {lo}-{hi} et modèle plus optimiste que le marché",
+                               [(i, k) for i in range(N) if lo <= (df.at[i, "cl_" + k] or 0) < hi and df.at[i, "p_" + k] * df.at[i, "cl_" + k] > 1], kind))
+    # le plus probable du match parmi les paris à cote >= 1,50
+    def best15(i):
+        c = [(df.at[i, "p_" + k], k) for k in MK if ok(i, k)]
+        return max(c)[1] if c else None
+    S2.append(evaluate("Le plus probable à cote ≥ 1,50", [(i, k) for i in range(N) for k in [best15(i)] if k], kind))
+S2 = [s for s in S2 if s]
+for s in S2:
+    print("¤" + json.dumps(s, ensure_ascii=False, default=float))
+
 S = [s for s in S if s]
 S.sort(key=lambda s: -s["gain_10e"])
 res = {"matchs": N, "periode": [df.date.min(), df.date.max()], "saisons": sorted(df.saison.unique().tolist()),
