@@ -1,4 +1,4 @@
-# Probas Foot
+# 12e Algo — Le 12e homme, c'est la data
 
 Site d'analyse de matchs : probabilités de chaque pari, calculées uniquement avec des données
 et des simulations (aucune IA). Couverture : Premier League, LaLiga, Serie A, Bundesliga, Ligue 1

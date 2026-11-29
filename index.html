@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Probas Foot</title>
-<meta name="description" content="Les probabilités des matchs de foot, calculées à partir des données : championnats, coupes d'Europe, sélections.">
+<title>12e Algo · Le 12e homme, c'est la data</title>
+<meta name="description" content="12e Algo : le 12e homme, c'est la data. Les probabilités des matchs de foot calculées à partir des données : championnats, coupes d'Europe, sélections.">
 <meta name="theme-color" content="#0e0f11">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="favicon.png" type="image/png">
@@ -33,9 +33,8 @@ h2{font-size:18px;font-weight:700;letter-spacing:-.01em;margin:0}
 .wrap{max-width:1180px;margin:auto;padding:0 max(4vw,16px)}
 .bar{display:flex;align-items:center;justify-content:space-between;gap:12px;height:64px}
 .brand{font-weight:800;font-size:19px;letter-spacing:-.02em;color:var(--ink);text-decoration:none;display:flex;align-items:center;gap:8px}
-.brand i{width:26px;height:26px;border-radius:8px;background:var(--acc);display:grid;place-items:center}
-.brand i::after{content:"";width:9px;height:9px;border-radius:50%;background:var(--accInk)}
-.loading .brand i::after{animation:pulse 1s ease-in-out infinite}
+.lg12{width:34px;height:34px;color:var(--acc);flex:none}.brand span{display:grid;line-height:1.05}.brand small{font-size:11px;font-weight:500;color:var(--mute);letter-spacing:0}
+.loading .lg12{animation:spin 1.6s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
 @keyframes pulse{50%{transform:scale(.5)}}
 .tnav{display:flex;gap:4px;background:var(--c1);border-radius:999px;padding:4px}
 .tnav a{padding:9px 16px;border-radius:999px;color:var(--mute);text-decoration:none;font-weight:600;font-size:14px}
@@ -311,7 +310,7 @@ footer{color:var(--mute);font-size:12.5px;padding:24px 0 10px;line-height:1.6}
 <body class="loading">
 <div class="wrap">
 <header class="bar">
-  <a class="brand" href="#matchs"><i></i>Probas Foot</a>
+  <a class="brand" href="#matchs" aria-label="12e Algo, accueil"><svg class="lg12" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="46" fill="none" stroke="currentColor" stroke-width="7"/><g stroke="currentColor" stroke-width="4" fill="none"><polygon points="60,40 79,54 72,76 48,76 41,54"/><path d="M60 40V16M79 54l23-8M72 76l14 21M48 76L34 97M41 54l-23-8"/></g><g fill="currentColor"><circle cx="60" cy="40" r="7"/><circle cx="79" cy="54" r="7"/><circle cx="72" cy="76" r="7"/><circle cx="48" cy="76" r="7"/><circle cx="41" cy="54" r="7"/></g></svg><span>12e Algo<small>Le 12e homme, c'est la data</small></span></a>
   <nav class="tnav" id="tnav"><a href="#matchs" data-v="matchs">Matchs</a><a href="#top" data-v="top">Top paris</a><a href="#classements" data-v="classements">Classements</a><a href="#simulateur" data-v="simulateur">Simulateur</a><a href="#fiabilite" data-v="fiabilite">Fiabilité</a></nav>
   <div class="hr">
     <span class="maj" id="maj"></span>
@@ -370,7 +369,7 @@ footer{color:var(--mute);font-size:12.5px;padding:24px 0 10px;line-height:1.6}
 
 <section class="view" id="v-fiabilite"><div id="fiab"></div></section>
 
-<footer>18 ans et plus. Outil d'analyse statistique : les probabilités sont des estimations calculées à partir de données publiques, aucun résultat n'est garanti. Besoin d'aide : Joueurs Info Service, 09 74 75 13 13 (appel non surtaxé).<br><span id="srcs"></span></footer>
+<footer><b style="color:var(--ink)">12e Algo</b> · Le 12e homme, c'est la data.<br>18 ans et plus. Outil d'analyse statistique : les probabilités sont des estimations calculées à partir de données publiques, aucun résultat n'est garanti. Besoin d'aide : Joueurs Info Service, 09 74 75 13 13 (appel non surtaxé).<br><span id="srcs"></span></footer>
 </div>
 
 <div class="combo" id="combo"></div>
@@ -772,6 +771,9 @@ function resRow(t){const nx=D.matchs.filter(m=>m.dom===t.n||m.ext===t.n).sort(by
 
 // ---------- image à partager (format story 9:16)
 function loadImg(src){return new Promise(r=>{if(!src)return r(null);const i=new Image();if(/^https?:/.test(src))i.crossOrigin='anonymous';i.onload=()=>r(i);i.onerror=()=>r(null);i.src=src})}
+function drawLogo(x,X,Y,S,col){const k=S/120;x.save();x.translate(X,Y);x.scale(k,k);x.strokeStyle=col;x.fillStyle=col;x.lineJoin='round';
+ x.lineWidth=7;x.beginPath();x.arc(60,60,46,0,7);x.stroke();x.lineWidth=4;const P=[[60,40],[79,54],[72,76],[48,76],[41,54]],O=[[60,16],[102,46],[86,97],[34,97],[18,46]];
+ x.beginPath();P.forEach((p,i)=>i?x.lineTo(...p):x.moveTo(...p));x.closePath();x.stroke();P.forEach((p,i)=>{x.beginPath();x.moveTo(...p);x.lineTo(...O[i]);x.stroke();x.beginPath();x.arc(p[0],p[1],7,0,7);x.fill()});x.restore()}
 async function story(m){const W=1080,H=1920,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
  try{await Promise.all(['800 60px Inter','700 60px Inter','500 40px Inter'].map(f=>document.fonts.load(f)))}catch(e){}
  const F=(w,s)=>`${w} ${s}px Inter, system-ui, sans-serif`,ACC='#c3d97a',INK='#f4f4f6',MU='#8d9097';
@@ -780,9 +782,8 @@ async function story(m){const W=1080,H=1920,c=document.createElement('canvas');c
  const cssCol=s=>{const n=m[s],v=COL[n]||m['col_'+s];return v||`hsl(${hue(n)} 50% 45%)`};
  x.fillStyle='#0e0f11';x.fillRect(0,0,W,H);
  for(const [cx,cy,col] of [[0,520,cssCol('dom')],[W,520,cssCol('ext')]]){const g=x.createRadialGradient(cx,cy,0,cx,cy,760);g.addColorStop(0,col);g.addColorStop(1,'rgba(14,15,17,0)');x.globalAlpha=.32;x.fillStyle=g;x.fillRect(0,0,W,H);x.globalAlpha=1}
- x.fillStyle=ACC;x.beginPath();x.roundRect(80,110,64,64,18);x.fill();x.fillStyle='#111214';x.beginPath();x.arc(112,142,11,0,7);x.fill();
- x.fillStyle=INK;x.font=F(800,50);x.textBaseline='middle';x.fillText('Probas Foot',166,144);
- x.fillStyle=MU;x.font=F(500,36);x.fillText(`${compName(m)||''}${m.date?' · '+dShort(m.date):''}`.slice(0,48),80,250);
+ drawLogo(x,80,104,80,ACC);x.fillStyle=INK;x.font=F(800,50);x.textBaseline='middle';x.fillText('12e Algo',178,130);x.fillStyle=MU;x.font=F(500,28);x.fillText("Le 12e homme, c'est la data",180,174);
+ x.fillStyle=MU;x.font=F(500,36);x.fillText(`${compName(m)||''}${m.date?' · '+dShort(m.date):''}`.slice(0,48),80,262);
  const crestAt=async(s,cx)=>{const[n,code,u]=side(m,s),lg=code?null:logoOf(n,u),img=await loadImg(lg),S=270;
   if(img){const k=Math.min(S/img.width,S/img.height);x.drawImage(img,cx-img.width*k/2,620-img.height*k/2,img.width*k,img.height*k)}
   else if(code){x.font=`200px "Noto Color Emoji","Apple Color Emoji",sans-serif`;x.textAlign='center';x.fillText(flag(code),cx,630);x.textAlign='left'}
@@ -800,10 +801,10 @@ async function story(m){const W=1080,H=1920,c=document.createElement('canvas');c
  x.fillStyle=INK;x.font=F(800,50);wrap(LAB[sk](m),560).slice(0,2).forEach((l,i)=>x.fillText(l,124,1480+i*62));
  x.textAlign='right';x.fillStyle=ACC;x.font=F(800,110);x.fillText(pr(sv),956,1470);x.fillStyle=MU;x.font=F(500,30);x.fillText('cote juste '+fx(1/sv),956,1560);
  x.textAlign='center';x.fillStyle=INK;x.font=F(600,38);const s0=p.scores[0];x.fillText(`Score le plus probable ${s0[0]}-${s0[1]} · ${fx(m.lh+m.la,1)} buts attendus`,540,1700);
- x.fillStyle=MU;x.font=F(500,28);x.fillText('Probabilités calculées à partir des données · aucun résultat garanti · 18+',540,1840);
+ x.fillStyle=MU;x.font=F(500,28);x.fillText('12e Algo · probabilités calculées, aucun résultat garanti · 18+',540,1840);
  return new Promise(r=>c.toBlob(r,'image/png'))}
 async function openStory(m){openSheet(`<div class="sh"><b>Image à partager</b><button class="circ" data-close aria-label="Fermer">${IC.x}</button></div><div class="sk" style="height:60vh;max-width:340px;margin:0 auto 14px"></div>`,'story');
- const blob=await story(m),url=URL.createObjectURL(blob),name=`probas-${norm(m.dom).replace(/\W+/g,'-')}-${norm(m.ext).replace(/\W+/g,'-')}.png`,file=new File([blob],name,{type:'image/png'});
+ const blob=await story(m),url=URL.createObjectURL(blob),name=`12e-algo-${norm(m.dom).replace(/\W+/g,'-')}-${norm(m.ext).replace(/\W+/g,'-')}.png`,file=new File([blob],name,{type:'image/png'});
  const can=navigator.canShare&&navigator.canShare({files:[file]});
  if(!$('#ovl').classList.contains('open'))return;
  $('#sheet').innerHTML=`<div class="sh"><b>Image à partager</b><button class="circ" data-close aria-label="Fermer">${IC.x}</button></div><img src="${url}" alt="Image du match ${esc(m.dom)} – ${esc(m.ext)}">
@@ -811,7 +812,7 @@ async function openStory(m){openSheet(`<div class="sh"><b>Image à partager</b><
  <p class="note" style="text-align:center;margin:10px 0 0">Format story 9:16, prêt pour TikTok, Instagram ou Snapchat.</p>`;
  if(can)$('#shareGo').onclick=()=>navigator.share({files:[file],title:`${m.dom} – ${m.ext}`}).catch(()=>{})}
 async function copyLink(m){const url=location.origin+location.pathname+'#match='+enc(m.id);
- if(navigator.share&&!desk()){try{await navigator.share({title:`${m.dom} – ${m.ext} · Probas Foot`,url});return}catch(e){if(e.name==='AbortError')return}}
+ if(navigator.share&&!desk()){try{await navigator.share({title:`${m.dom} – ${m.ext} · 12e Algo`,url});return}catch(e){if(e.name==='AbortError')return}}
  try{await navigator.clipboard.writeText(url);toast('Lien copié')}catch(e){prompt('Lien du match',url)}}
 
 // ---------- top paris

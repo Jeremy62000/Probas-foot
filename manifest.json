@@ -1,7 +1,7 @@
 {
-  "name": "Probas Foot",
-  "short_name": "Probas Foot",
-  "description": "Les probabilités des matchs de foot, calculées à partir des données.",
+  "name": "12e Algo",
+  "short_name": "12e Algo",
+  "description": "Le 12e homme, c'est la data. Les probabilités des matchs de foot calculées à partir des données.",
   "lang": "fr",
   "start_url": "./#matchs",
   "scope": "./",
@@ -10,8 +10,21 @@
   "background_color": "#0e0f11",
   "theme_color": "#0e0f11",
   "icons": [
-    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
-    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"},
-    {"src": "icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ]
 }
