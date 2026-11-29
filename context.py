@@ -118,7 +118,7 @@ def build(df: pd.DataFrame, h: str, a: str, before, season_start=None):
             faits.append(f"{nul} matchs nuls lors des {len(h2h)} dernières confrontations")
     return {
         "faits": faits[:4],
-        "dom": {"forme": [x[0] for x in all_h[:5]], "domicile": record(dom_h_s), "series": s_dom_h},
-        "ext": {"forme": [x[0] for x in all_a[:5]], "exterieur": record(ext_a_s), "series": s_ext_a},
+        "dom": {"forme": [x[0] for x in all_h[:5]][::-1], "domicile": record(dom_h_s), "series": s_dom_h},
+        "ext": {"forme": [x[0] for x in all_a[:5]][::-1], "exterieur": record(ext_a_s), "series": s_ext_a},
         "h2h": {"matchs": h2h, "v_dom": wh, "n": nul, "v_ext": wa},
     }

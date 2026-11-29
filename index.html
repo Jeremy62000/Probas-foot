@@ -692,7 +692,7 @@ function detailHTML(m,closable,src='det'){const p=m.p,k1=p['1']>=p['2'],c=m.ctx;
  const keys=MK.map(x=>x[0]).filter(k=>!['1','N','2'].includes(k)).sort((a,b)=>p[b]-p[a]);
  h+=`<div class="blk"><h3>⭐ Les plus probables <span>du plus au moins probable</span></h3>${keys.filter(k=>p[k]<.97).slice(0,5).map(k=>mkRow(m,k)).join('')}</div>`;
  if(c){const dots=f=>`<span class="dots">${f.map(x=>{const r=x.res||x;return `<span class="d${r}">${r}</span>`}).join('')}</span>`,r1=c.dom.domicile,r2=c.ext.exterieur;
-  h+=`<div class="blk"><h3>📋 Forme et stats <span>5 derniers matchs</span></h3>
+  h+=`<div class="blk"><h3>📋 Forme et stats <span>5 derniers matchs, du plus ancien au plus récent →</span></h3>
   <div class="fr"><button class="tm" data-team="${esc(m.dom)}">${crest(m.dom,null,'',m.logo_dom||'')}<span>${esc(m.dom)}</span></button>${dots(c.dom.forme)}</div>
   <div class="fr"><button class="tm" data-team="${esc(m.ext)}">${crest(m.ext,null,'',m.logo_ext||'')}<span>${esc(m.ext)}</span></button>${dots(c.ext.forme)}</div>
   <div class="rec"><div>🏠 ${esc(m.dom)} à domicile<b>${r1.v} V · ${r1.n} N · ${r1.d} D</b>${r1.bp} buts pour, ${r1.bc} contre</div>
