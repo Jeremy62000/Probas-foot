@@ -17,7 +17,8 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import clubs  # noqa: E402
 import espn_leagues  # noqa: E402
-import historique  # noqa: E402
+import historique
+import paris3  # noqa: E402
 import europe  # noqa: E402
 import logos  # noqa: E402
 import nations  # noqa: E402
@@ -116,6 +117,15 @@ def evaluate(recs):
     if val:
         res["value"] = {"n": len(val), "roi": round(float(np.mean([(x[2] - 1) if x[1] else -1 for x in val])), 4)}
     return res
+
+
+def _ht_share(d):
+    """Part des buts marqués en 1re mi-temps dans le championnat (sinon 45 %)."""
+    if "hthg" not in d:
+        return 0.45
+    h = d[d.hthg.notna()]
+    tot = (h.hg + h.ag).sum()
+    return round(float((h.hthg + h.htag).sum() / tot), 3) if tot > 50 else 0.45
 
 
 # paris retenus pour « le pari le plus sûr » (même règle que le site)
@@ -248,7 +258,7 @@ def main():
             "xg_part": round(p["xg_share"], 3), "classement": sim, "matchs_restants": n_rest,
             "derniere_journee": data[data.season == cur].date.max().strftime("%Y-%m-%d")
             if (data.season == cur).any() else None,
-            "equipes": cards, "disp": disp,
+            "equipes": cards, "disp": disp, "mt": _ht_share(data[data.season == cur]),
         }
         out["matchs"] += matchs
         if not args.no_backtest:
@@ -328,6 +338,16 @@ def main():
                             "nations": evaluate(bt_all.get("NAT", [])),
                             "par_ligue": {k: evaluate(v) for k, v in bt_all.items() if v}}
 
+    # les 3 paris (prudent / équilibré / risqué) de chaque match
+    rhos = {k: v["params"]["rho"] for k, v in out["ligues"].items()}
+    rhos["NAT"] = nat["modele"]["rho"]
+    rho_eu = out.get("europe", {}).get("modele", {}).get("rho", 0.0)
+    for m in out["matchs"]:
+        try:
+            m["paris3"] = paris3.choose(m["lh"], m["la"], rhos.get(m["comp"], rho_eu), m.get("cotes"), m["dom"], m["ext"])
+        except Exception as e:
+            log.warning("paris3 %s : %s", m.get("id"), e)
+
     # archive des pronostics d'avant-match + résultats (onglet Résultats)
     if not args.today:
         try:
@@ -339,12 +359,13 @@ def main():
             top_nat = {r["nom"] for r in nat["classement"][:60]}
             recs = [r for k, v in bt_all.items() for r in v if k != "NAT" or {r["dom"], r["ext"]} & top_nat]
             nb = historique.backfill(hist, recs, today, out.get("logos", {}))
+            nu = historique.upgrade(hist, rhos, rho_eu)
             nf = historique.fill(hist, res)
             ns = historique.snapshot(hist, out["matchs"], now)
             historique.save(hist)
             out["resultats"] = historique.summary(hist, today)
-            log.info("historique : %d matchs (%d reconstitués, %d résultats ajoutés, %d pronostics enregistrés)",
-                     len(hist), nb, nf, ns)
+            log.info("historique : %d matchs (%d reconstitués, %d mis à niveau, %d résultats ajoutés, %d pronostics enregistrés)",
+                     len(hist), nb, nu, nf, ns)
         except Exception as e:
             log.warning("historique indisponible : %s", e)
 

@@ -12,12 +12,13 @@ from datetime import date, datetime, timedelta
 import numpy as np
 
 import sources
-from config import season_start_year
+from config import ROOT, season_start_year
 from europe import _espn_day, _match
 
 log = logging.getLogger("espn")
 SLUGS = {"E0": "eng.1", "SP1": "esp.1", "I1": "ita.1", "D1": "ger.1", "F1": "fra.1"}
 AHEAD_DAYS = 60
+CACHE = ROOT / "data" / "raw" / "espn_lg_v1"
 
 
 def _days(slug, today):
@@ -47,7 +48,7 @@ def events(div, today):
     slug = SLUGS[div]
     days = _days(slug, today)
     with ThreadPoolExecutor(6) as ex:
-        res = list(ex.map(lambda d: _espn_day(slug, d, today), days))
+        res = list(ex.map(lambda d: _espn_day(slug, d, today, CACHE), days))
     return [e for r in res for e in r]
 
 
@@ -83,10 +84,32 @@ def season_stats(evs, ids):
             for k in ("tirs", "cadres", "corners"):
                 if k in e[op]:
                     acc[t][k + "_c"].append(e[op][k])
+    # minutes des buts : pour / contre
+    mins = defaultdict(lambda: {"pour": [], "contre": [], "m": 0})
+    for e in evs:
+        if not e.get("done") or "h_min" not in e or len(e["h_min"]) != e.get("hg") or len(e["a_min"]) != e.get("ag"):
+            continue
+        h, a = ids.get(e["h_id"]), ids.get(e["a_id"])
+        if not h or not a:
+            continue
+        for t, me, op in ((h, "h_min", "a_min"), (a, "a_min", "h_min")):
+            mins[t]["pour"] += e[me]; mins[t]["contre"] += e[op]; mins[t]["m"] += 1
     out = {}
     for t, d in acc.items():
         out[t] = {k: round(float(np.mean(v)), 2) for k, v in d.items() if v}
         out[t]["n_espn"] = max(len(v) for v in d.values())
+    for t, d in mins.items():
+        if d["m"] < 3:
+            continue
+        o = out.setdefault(t, {})
+        p, c = d["pour"], d["contre"]
+        if p:
+            o["min_moy"] = round(float(np.mean(p)), 1)
+            o["pct_2mt"] = round(float(np.mean([x > 45 for x in p])), 3)
+            o["fin_pour"] = round(float(np.mean([x > 75 for x in p])), 3)
+        if c:
+            o["fin_contre"] = round(float(np.mean([x > 75 for x in c])), 3)
+            o["pct_2mt_contre"] = round(float(np.mean([x > 45 for x in c])), 3)
     return out
 
 

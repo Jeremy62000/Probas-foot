@@ -78,7 +78,7 @@ def _std_fd(df: pd.DataFrame, upcoming=False) -> pd.DataFrame:
     if not upcoming:
         out["hg"] = pd.to_numeric(df["FTHG"], errors="coerce")
         out["ag"] = pd.to_numeric(df["FTAG"], errors="coerce")
-        for a, b in (("hs", "HS"), ("as_", "AS"), ("hst", "HST"), ("ast", "AST")):
+        for a, b in (("hs", "HS"), ("as_", "AS"), ("hst", "HST"), ("ast", "AST"), ("hthg", "HTHG"), ("htag", "HTAG")):
             out[a] = pd.to_numeric(df[b], errors="coerce") if b in df.columns else float("nan")
     # Cotes « marché » : Pinnacle de clôture > moyenne de clôture > Pinnacle > moyenne
     for k, s in (("h", "H"), ("d", "D"), ("a", "A")):

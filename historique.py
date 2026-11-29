@@ -6,7 +6,8 @@
   2. les matchs terminés reçoivent leur score réel ;
   3. le site reçoit les 14 derniers jours en détail + un bilan global de toute l'archive.
 
-Le « pari 12e Algo » (un par match, mise fixe 10 €) : voir choose_bet.
+Les 3 paris 12e Algo (prudent / équilibré / risqué, mise fixe 10 € chacun) : voir paris3.py.
+L'ancien « pari 12e Algo » unique (choose_bet) reste archivé pour mémoire.
 Cote du bookmaker quand on l'a (1N2, ±2,5 buts), sinon cote juste moins 5 % de marge (cote estimée).
 """
 import json
@@ -14,6 +15,7 @@ import logging
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
+import paris3
 from config import SITE
 
 log = logging.getLogger("historique")
@@ -75,6 +77,10 @@ def _entry(m, src):
          "dom": m["dom"], "ext": m["ext"], "p": [round(p["1"], 4), round(p["N"], 4), round(p["2"], 4)],
          "sc": [int(sc[0]), int(sc[1])], "sp": round(float(sc[2]), 4),
          "pari": choose_bet(p, m.get("cotes")), "src": src}
+    if m.get("paris3"):
+        e["paris3"] = m["paris3"]
+    if m.get("lh"):
+        e["lh"], e["la"] = round(m["lh"], 3), round(m["la"], 3)
     for k in ("tournoi", "code_dom", "code_ext", "logo_dom", "logo_ext"):
         if m.get(k):
             e[k] = m[k]
@@ -139,6 +145,24 @@ def backfill(h, recs, today, logos_map):
     return n
 
 
+def upgrade(h, rhos, rho_eu):
+    """Entrées d'avant les 3 niveaux : on retrouve les buts attendus à partir des probabilités 1N2
+    enregistrées, puis on calcule les 3 paris qu'on aurait proposés (cotes estimées)."""
+    n = 0
+    for e in h:
+        if "paris3" in e:
+            continue
+        rho = rhos.get(e["comp"], rho_eu)
+        try:
+            lh, la = (e["lh"], e["la"]) if e.get("lh") else paris3.fit_lambdas(e["p"][0], e["p"][2], rho)
+            e["paris3"] = paris3.choose(lh, la, rho, {}, e["dom"], e["ext"])
+            e["lh"], e["la"], e["p3_src"] = round(lh, 3), round(la, 3), "reconstitue"
+            n += 1
+        except Exception as ex:
+            log.warning("upgrade %s : %s", e.get("id"), ex)
+    return n
+
+
 def fill(h, results):
     """results : [(date, dom, ext, hg, ag)] — score réel des matchs terminés."""
     idx = {}
@@ -165,6 +189,12 @@ def _score(e):
     if b:
         ok = WIN[b["k"]](h, a)
         out["pari"] = dict(b, ok=ok, gain=round(MISE * (b["cote"] - 1) if ok else -MISE, 2))
+    if e.get("paris3"):
+        P = {}
+        for lvl, b in e["paris3"].items():
+            ok = paris3.grade(b["k"], h, a)
+            P[lvl] = dict(b, ok=ok, gain=0.0 if ok is None else round(MISE * (b["cote"] - 1) if ok else -MISE, 2))
+        out["paris3"] = P
     return out
 
 
@@ -175,9 +205,16 @@ def summary(h, today):
 
     def agg(L):
         bets = [e["pari"] for e in L if e.get("pari")]
-        return {"n": len(L), "fav_ok": sum(e["fav_ok"] for e in L), "sc_ok": sum(e["sc_ok"] for e in L),
-                "paris": len(bets), "gagnes": sum(b["ok"] for b in bets),
-                "mise": MISE * len(bets), "gain": round(sum(b["gain"] for b in bets), 2)}
+        out = {"n": len(L), "fav_ok": sum(e["fav_ok"] for e in L), "sc_ok": sum(e["sc_ok"] for e in L),
+               "paris": len(bets), "gagnes": sum(b["ok"] for b in bets),
+               "mise": MISE * len(bets), "gain": round(sum(b["gain"] for b in bets), 2)}
+        for lvl in paris3.LEVELS:
+            B = [e["paris3"][lvl] for e in L if e.get("paris3") and lvl in e["paris3"]]
+            joues = [b for b in B if b["ok"] is not None]
+            out[lvl] = {"paris": len(joues), "gagnes": sum(b["ok"] for b in joues), "rembourses": len(B) - len(joues),
+                        "mise": MISE * len(joues), "gain": round(sum(b["gain"] for b in B), 2),
+                        "cote_moy": round(sum(b["cote"] for b in joues) / len(joues), 2) if joues else None}
+        return out
     return {"jours": JOURS, "regle": {"p_min": P_MIN, "cote_min": COTE_MIN, "mise": MISE, "marge": 1 - MARGE},
             "matchs": recent, "total_14j": agg(recent),
             "global": dict(agg(done), debut=done[-1]["date"] if done else None)}

@@ -217,6 +217,16 @@ def _goal_stats(d, t):
            "o15": round(float((tot > 1.5).mean()), 3), "o25": round(float((tot > 2.5).mean()), 3),
            "btts": round(float(((gf > 0) & (ga > 0)).mean()), 3), "cs": round(float((ga == 0).mean()), 3),
            "sans_marquer": round(float((gf == 0).mean()), 3)}
+    if "hthg" in m:
+        ht = m[m.hthg.notna()]
+        if len(ht) >= 3:
+            hh = (ht.home == t).values
+            f1 = np.where(hh, ht.hthg, ht.htag).astype(float); a1 = np.where(hh, ht.htag, ht.hthg).astype(float)
+            ff = np.where(hh, ht.hg, ht.ag).astype(float); aa = np.where(hh, ht.ag, ht.hg).astype(float)
+            out.update({"bp1": round(f1.mean(), 2), "bp2": round((ff - f1).mean(), 2),
+                        "bc1": round(a1.mean(), 2), "bc2": round((aa - a1).mean(), 2),
+                        "plus_2mt": round(float(((ff + aa - f1 - a1) > (f1 + a1)).mean()), 3),
+                        "but_2mt": round(float((((f1 + a1) > 0) & ((ff + aa - f1 - a1) > 0)).mean()), 3)})
     if "xg_h" in m and m.xg_h.notna().sum() >= max(3, n // 2):
         xf = np.where(home, m.xg_h, m.xg_a).astype(float)
         xa = np.where(home, m.xg_a, m.xg_h).astype(float)

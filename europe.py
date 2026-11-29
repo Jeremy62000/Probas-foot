@@ -8,6 +8,7 @@ Principe (aucune IA) :
    sur les matchs européens passés, puis en probabilités pour chaque pari.
 """
 import json
+import re
 import logging
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -59,8 +60,8 @@ K_DOM, K_EUR, HFA = 20.0, 30.0, 65.0
 
 
 # ---------------------------------------------------------------- ESPN
-def _espn_day(slug: str, d: date, today: date):
-    f = CACHE / slug / f"{d:%Y%m%d}.json"
+def _espn_day(slug: str, d: date, today: date, cache=None):
+    f = (cache or CACHE) / slug / f"{d:%Y%m%d}.json"
     fresh = d < today - timedelta(days=3)
     if f.exists() and (fresh or time.time() - f.stat().st_mtime < 6 * 3600):
         return json.loads(f.read_text())
@@ -120,6 +121,21 @@ def _stats(comp, c, tid):
     return out
 
 
+def _minutes(c, tid):
+    """Minutes des buts d'une équipe (temps additionnel compté à 45 ou 90)."""
+    out = []
+    for d in c.get("details") or []:
+        if d.get("scoringPlay") and not d.get("shootout") and (d.get("team") or {}).get("id") == tid:
+            ck = d.get("clock") or {}
+            mt = re.match(r"\s*(\d+)", str(ck.get("displayValue") or ""))
+            try:  # « 45'+2' » compte à 45 (1re mi-temps), « 90'+4' » à 90
+                v = int(mt.group(1)) if mt else int(round(float(ck.get("value", 0)) / 60))
+                out.append(min(120, max(1, v)))
+            except (TypeError, ValueError):
+                pass
+    return out
+
+
 def _parse(e, slug):
     try:
         c = e["competitions"][0]
@@ -139,6 +155,7 @@ def _parse(e, slug):
                "hg": int(h["score"]) if done else None, "ag": int(a["score"]) if done else None}
         if done:
             out["h_st"], out["a_st"] = _stats(h, c, h["team"]["id"]), _stats(a, c, a["team"]["id"])
+            out["h_min"], out["a_min"] = _minutes(c, h["team"]["id"]), _minutes(c, a["team"]["id"])
         odds = (c.get("odds") or [None])[0] or {}
         ml = odds.get("moneyline") or {}
         get = lambda side: _american(((ml.get(side) or {}).get("close") or {}).get("odds"))
