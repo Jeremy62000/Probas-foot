@@ -66,3 +66,34 @@ def fetch(teams_by_league: dict, paths=None) -> dict:
             mapping[team] = f"logos/{fname}"
     log.info("logos : %d équipes", len(mapping))
     return mapping
+
+
+def fetch_remote(items: dict, sub: str, size: int = 128) -> dict:
+    """Télécharge des images distantes (logos ESPN) dans site/logos/<sub>/, réduites à `size` px.
+
+    Les copies locales permettent de les dessiner dans l'image à partager (pas de blocage
+    d'origine croisée) et de les garder hors ligne. Renvoie {clé: 'logos/<sub>/x.png'}.
+    """
+    folder = OUT / sub
+    folder.mkdir(parents=True, exist_ok=True)
+    out = {}
+    for key, url in items.items():
+        if not url:
+            continue
+        dest = folder / (_slug(key) + ".png")
+        if not dest.exists():
+            try:
+                raw = sources._get(url, None)
+                try:
+                    import io
+                    from PIL import Image
+                    im = Image.open(io.BytesIO(raw)).convert("RGBA")
+                    im.thumbnail((size, size))
+                    im.save(dest, optimize=True)
+                except ImportError:
+                    dest.write_bytes(raw)
+            except Exception as e:
+                log.debug("image %s indisponible : %s", url, e)
+                continue
+        out[key] = f"logos/{sub}/{dest.name}"
+    return out

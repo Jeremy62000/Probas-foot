@@ -90,6 +90,15 @@ def _american(o):
         return None
 
 
+def _col(team):
+    """Couleur principale du club (#rrggbb) ; la couleur secondaire si la principale est blanche."""
+    for k in ("color", "alternateColor"):
+        c = str(team.get(k) or "").lower()
+        if len(c) == 6 and c not in ("ffffff", "000000"):
+            return "#" + c
+    return ""
+
+
 def _parse(e, slug):
     try:
         c = e["competitions"][0]
@@ -104,6 +113,7 @@ def _parse(e, slug):
                                        ((c.get("venue") or {}).get("address") or {}).get("country", "")),
                "h_id": h["team"]["id"], "h_nom": h["team"]["displayName"], "h_logo": h["team"].get("logo", ""),
                "a_id": a["team"]["id"], "a_nom": a["team"]["displayName"], "a_logo": a["team"].get("logo", ""),
+               "h_col": _col(h["team"]), "a_col": _col(a["team"]),
                "hg": int(h["score"]) if done else None, "ag": int(a["score"]) if done else None}
         odds = (c.get("odds") or [None])[0] or {}
         ml = odds.get("moneyline") or {}
@@ -300,19 +310,22 @@ def build(big5: dict, today):
     split = pd.Timestamp(today_d) - timedelta(days=365)
     train = eur[eur.date < split]
     gm = fit_goals(train if len(train) >= 300 else eur)
+    disp = lambda k: names.get(k[5:], k) if k.startswith("espn:") else k
     recs = []
     by_id = {(pd.Timestamp(e["date"]), keys[e["h_id"]], keys[e["a_id"]]): e for e in played}
     for r in eur[eur.date >= split].itertuples():
         _, _, mk = predict(gm, r.elo_h, r.elo_a, r.neutre)
-        c = by_id.get((r.date, r.home, r.away), {}).get("cotes", {})
+        c = by_id.get((r.date, r.home, r.away), {}).get("cotes", {}) or {}
         m1 = implied([c.get("h"), c.get("d"), c.get("a")])
         m2 = implied([c.get("o25"), c.get("u25")])
-        recs.append({"comp": "EUR", "hg": int(r.hg), "ag": int(r.ag), "p": mk,
+        ev = by_id.get((r.date, r.home, r.away), {})
+        recs.append({"comp": "EUR", "code": COMPS.get(r.comp, ("EUR",))[0], "date": r.date.strftime("%Y-%m-%d"),
+                     "dom": disp(r.home), "ext": disp(r.away), "logo_dom": ev.get("h_logo", ""),
+                     "logo_ext": ev.get("a_logo", ""), "hg": int(r.hg), "ag": int(r.ag), "p": mk,
                      "m1": m1[0] if m1 else None, "m2": m2[0] if m2 else None,
                      "cotes": [c.get("h"), c.get("d"), c.get("a"), c.get("o25"), c.get("u25")]})
     gm = fit_goals(eur)
 
-    disp = lambda k: names.get(k[5:], k) if k.startswith("espn:") else k
     logo_of = {}
     for tid, k in keys.items():
         logo_of.setdefault(disp(k), logos.get(tid, ""))
@@ -339,13 +352,17 @@ def build(big5: dict, today):
             "cotes": {k: v for k, v in e["cotes"].items() if v},
             "forme_dom": _form(ctx_df, h, when), "forme_ext": _form(ctx_df, a, when),
             "ctx": context.build(ctx_df, h, a, when, season_start),
+            "col_dom": e.get("h_col", ""), "col_ext": e.get("a_col", ""),
+            # « moyenne » : l'Elo relie bien les championnats suivis ; « limitée » : club d'un championnat non suivi
+            "qualite": "limitee" if kh.startswith("espn:") or ka.startswith("espn:") else "moyenne",
         })
     upcoming.sort(key=lambda x: (x["date"], x["heure"]))
 
     # classement Elo des clubs ayant joué en Europe sur la période
     seen = set(eur.home) | set(eur.away)
     ranking = sorted(((disp(k), round(v)) for k, v in elo.items() if k in seen), key=lambda x: -x[1])[:80]
-    return {"a_venir": upcoming, "modele": gm,
+    elo_out = {disp(k): round(v) for k, v in elo.items() if k in seen or not k.startswith("espn:")}
+    return {"a_venir": upcoming, "modele": gm, "elo": elo_out,
             "classement": [{"rang": i + 1, "equipe": n, "elo": v, "logo": logo_of.get(n, "")}
                            for i, (n, v) in enumerate(ranking)]}, recs
 
@@ -358,4 +375,26 @@ def _form(df, team, before, n=5):
         gf, ga = (r.hg, r.ag) if home else (r.ag, r.hg)
         out.append({"res": "V" if gf > ga else ("N" if gf == ga else "D"), "score": f"{int(gf)}-{int(ga)}",
                     "adv": r.away if home else r.home, "dom": bool(home), "date": r.date.strftime("%d/%m")})
+    return out
+
+
+# ---------------------------------------------------------------- logos des compétitions
+COMP_SLUGS = {"eng.1": "E0", "esp.1": "SP1", "ita.1": "I1", "ger.1": "D1", "fra.1": "F1",
+              "uefa.champions": "UCL", "uefa.europa": "UEL", "uefa.europa.conf": "UECL"}
+
+
+def comp_logos():
+    """URL des logos officiels de chaque compétition (version normale et version pour fond sombre)."""
+    out = {}
+    for slug, code in COMP_SLUGS.items():
+        try:
+            raw = sources._get(f"https://site.api.espn.com/apis/site/v2/sports/soccer/{slug}/scoreboard", 24 * 7)
+            lg = (json.loads(raw).get("leagues") or [{}])[0]
+            for lo in lg.get("logos") or []:
+                rel = lo.get("rel") or []
+                key = code + ("-dark" if "dark" in rel else "")
+                if lo.get("href") and key not in out:
+                    out[key] = lo["href"]
+        except Exception as e:
+            log.debug("logo %s indisponible : %s", slug, e)
     return out

@@ -95,6 +95,47 @@ def evaluate(recs):
     return res
 
 
+# paris retenus pour « le pari le plus sûr » (même règle que le site)
+SAFE = ["1", "2", "1N", "N2", "12", "o15", "o25", "u25", "u35", "btts_oui", "btts_non"]
+
+
+def safest(p):
+    c = sorted(((k, p[k]) for k in SAFE if p[k] < 0.9), key=lambda x: -x[1])
+    return c[0] if c else max(((k, p[k]) for k in SAFE), key=lambda x: x[1])
+
+
+def bilan(recs, today, logos_map, keep_nat, days=7):
+    """Les matchs des derniers jours : pronostic d'avant-match à côté du vrai score."""
+    start = str((today - pd.Timedelta(days=days)).date())
+    end = str(today.date())
+    items = []
+    for r in recs:
+        d = r.get("date")
+        if not d or not (start <= d <= end):
+            continue
+        if r["comp"] == "NAT" and not ({r["dom"], r["ext"]} & keep_nat):
+            continue
+        p, hg, ag = r["p"], r["hg"], r["ag"]
+        trio = {"1": p["1"], "N": p["N"], "2": p["2"]}
+        fav = max(trio, key=trio.get)
+        k, pk = safest(p)
+        it = {"date": d, "comp": r.get("code") or r["comp"], "dom": r["dom"], "ext": r["ext"],
+              "hg": hg, "ag": ag, "p1": round(p["1"], 4), "pN": round(p["N"], 4), "p2": round(p["2"], 4),
+              "fav": fav, "fav_ok": bool(OUTCOMES[fav](hg, ag)),
+              "pari": k, "pari_p": round(pk, 4), "pari_ok": bool(OUTCOMES[k](hg, ag))}
+        for side in ("dom", "ext"):
+            lg = logos_map.get(r[side]) or r.get(f"logo_{side}")
+            if lg:
+                it[f"logo_{side}"] = lg
+            if r.get(f"code_{side}"):
+                it[f"code_{side}"] = r[f"code_{side}"]
+        items.append(it)
+    items.sort(key=lambda x: x["date"], reverse=True)
+    n = len(items)
+    return {"jours": days, "n": n, "fav_ok": sum(x["fav_ok"] for x in items),
+            "paris_ok": sum(x["pari_ok"] for x in items), "matchs": items[:120]}
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--no-backtest", action="store_true")
@@ -143,6 +184,7 @@ def main():
             "xg_part": round(p["xg_share"], 3), "classement": sim, "matchs_restants": n_rest,
             "derniere_journee": data[data.season == cur].date.max().strftime("%Y-%m-%d")
             if (data.season == cur).any() else None,
+            "equipes": clubs.team_cards(data, cur_teams, today),
         }
         out["matchs"] += matchs
         if not args.no_backtest:
@@ -162,7 +204,32 @@ def main():
     log.info("=== Coupes d'Europe")
     try:
         eu, eu_bt = europe.build(big5, today)
-        out["europe"] = {"classement": eu["classement"], "modele": eu["modele"]}
+        log.info("Europe : %d matchs à venir", len(eu["a_venir"]))
+        # logos ESPN copiés en local (image à partager, mode hors ligne)
+        remote = {}
+        for m in eu["a_venir"]:
+            for side in ("dom", "ext"):
+                if m[side] not in out["logos"] and m.get(f"logo_{side}"):
+                    remote[m[side]] = m[f"logo_{side}"]
+        for r in eu_bt:
+            for side in ("dom", "ext"):
+                if r["date"] >= str((today - pd.Timedelta(days=8)).date()) and r[side] not in out["logos"] \
+                        and r.get(f"logo_{side}"):
+                    remote.setdefault(r[side], r[f"logo_{side}"])
+        local = logos.fetch_remote(remote, "eu")
+        for m in eu["a_venir"]:
+            for side in ("dom", "ext"):
+                m[f"logo_{side}"] = out["logos"].get(m[side]) or local.get(m[side]) or m.get(f"logo_{side}", "")
+        for r in eu_bt:
+            for side in ("dom", "ext"):
+                if r[side] in local:
+                    r[f"logo_{side}"] = local[r[side]]
+        for c in eu["classement"]:
+            c["logo"] = out["logos"].get(c["equipe"]) or local.get(c["equipe"]) or c["logo"]
+        keep = {t for lg in out["ligues"].values() for t in lg["equipes"]} | \
+               {c["equipe"] for c in eu["classement"]} | {m[s] for m in eu["a_venir"] for s in ("dom", "ext")}
+        out["europe"] = {"classement": eu["classement"], "modele": eu["modele"],
+                         "elo": {k: v for k, v in eu["elo"].items() if k in keep}}
         out["matchs"] += eu["a_venir"]
         out["sources"]["EUR"] = {"matchs": "ESPN", "championnats": "football-data.co.uk"}
         if not args.no_backtest:
@@ -178,7 +245,16 @@ def main():
     if not args.no_backtest:
         bt_all["NAT"] = nat_bt
 
+    try:
+        out["comp_logos"] = logos.fetch_remote(europe.comp_logos(), "comp", 96)
+    except Exception as e:
+        log.warning("logos des compétitions indisponibles : %s", e)
+        out["comp_logos"] = {}
+
     if bt_all:
+        top_nat = {r["nom"] for r in nat["classement"][:60]}
+        out["bilan"] = bilan([r for v in bt_all.values() for r in v], today, out.get("logos", {}), top_nat)
+        log.info("bilan : %d matchs sur 7 jours", out["bilan"]["n"])
         clubs_recs = [r for k, v in bt_all.items() if k not in ("NAT", "EUR") for r in v]
         out["fiabilite"] = {"clubs": evaluate(clubs_recs), "europe": evaluate(bt_all.get("EUR", [])),
                             "nations": evaluate(bt_all.get("NAT", [])),

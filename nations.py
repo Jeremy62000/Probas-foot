@@ -133,7 +133,11 @@ def build(df: pd.DataFrame, today):
     recs = []
     for r in played[played.date >= split].itertuples():
         _, _, mk = predict(gm, r.elo_h, r.elo_a, r.neutral)
-        recs.append({"comp": "NAT", "hg": int(r.home_score), "ag": int(r.away_score), "p": mk,
+        recs.append({"comp": "NAT", "date": r.date.strftime("%Y-%m-%d"), "tournoi": r.tournament,
+                     "dom": _label(r.home_team)[0], "ext": _label(r.away_team)[0],
+                     "code_dom": _label(r.home_team)[1], "code_ext": _label(r.away_team)[1],
+                     "elo_dom": round(r.elo_h), "elo_ext": round(r.elo_a),
+                     "hg": int(r.home_score), "ag": int(r.away_score), "p": mk,
                      "m1": None, "m2": None, "cotes": [None] * 5})
     # modèle final ajusté sur tout l'historique récent
     gm = fit_goal_model(played[played.date >= "2010-01-01"])
@@ -156,6 +160,8 @@ def build(df: pd.DataFrame, today):
     # matchs à venir (scores vides dans la source)
     fut = df[df.home_score.isna() & (df.date >= today) &
              (df.date <= today + timedelta(days=max(UPCOMING_DAYS, 30)))]
+    two = played[played.date >= today - timedelta(days=730)]
+    n_recent = pd.concat([two.home_team, two.away_team]).value_counts().to_dict()
     upcoming = []
     for r in fut.itertuples():
         eh, ea = elo.get(r.home_team, 1500), elo.get(r.away_team, 1500)
@@ -165,7 +171,9 @@ def build(df: pd.DataFrame, today):
                          "heure": "", "dom": _label(r.home_team)[0], "ext": _label(r.away_team)[0],
                          "code_dom": _label(r.home_team)[1], "code_ext": _label(r.away_team)[1],
                          "neutre": bool(r.neutral), "lh": round(lh, 2), "la": round(la, 2), "p": mk,
-                         "elo_dom": round(eh), "elo_ext": round(ea), "marche": {}, "cotes": {}})
+                         "elo_dom": round(eh), "elo_ext": round(ea), "marche": {}, "cotes": {},
+                         "qualite": "moyenne" if min(n_recent.get(r.home_team, 0),
+                                                     n_recent.get(r.away_team, 0)) >= 6 else "limitee"})
 
     # derniers résultats des 60 meilleures sélections, avec le pronostic d'avant-match
     top = {r["equipe"] for r in ranking[:60]}

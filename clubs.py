@@ -156,8 +156,32 @@ def upcoming_matches(div, data, p, fixtures, of_upcoming, today):
             "cotes": {k: v for k, v in best.items() if v},
             "forme_dom": form(data, h, r["date"]), "forme_ext": form(data, a, r["date"]),
             "ctx": context.build(data, h, a, r["date"], data[data.season == cur].date.min()),
+            "qualite": _quality(data, cur, h, a),
         })
     out.sort(key=lambda x: (x["date"], x["heure"]))
+    return out
+
+
+def _quality(data, cur, h, a):
+    """Fiabilité des données du match : « solide » si les deux équipes ont assez joué cette saison."""
+    d = data[data.season == cur]
+    n = min(((d.home == t) | (d.away == t)).sum() for t in (h, a))
+    return "solide" if n >= 5 else "limitee"
+
+
+def team_cards(data, teams, today):
+    """Fiche de chaque équipe : forme, bilans domicile / extérieur de la saison, séries."""
+    cur = season_start_year(today)
+    d = data[data.season == cur]
+    end = pd.Timestamp(today) + timedelta(days=1)
+    out = {}
+    for t in teams:
+        allr = context._results(d, t, end)
+        out[t] = {"forme": form(data, t, end),
+                  "dom": context.record(context._results(d, t, end, "dom")),
+                  "ext": context.record(context._results(d, t, end, "ext")),
+                  "series": context.streaks(context._results(data, t, end)),
+                  "total": context.record(allr)}
     return out
 
 
@@ -219,7 +243,8 @@ def backtest(div, data, today, step_days=7):
                     _, _, mk = predict_match(p, r.home, r.away)
                     m1 = implied([_f(r.odds_h), _f(r.odds_d), _f(r.odds_a)])
                     m2 = implied([_f(r.odds_o25), _f(r.odds_u25)])
-                    recs.append({"comp": div, "hg": int(r.hg), "ag": int(r.ag), "p": mk,
+                    recs.append({"comp": div, "date": r.date.strftime("%Y-%m-%d"), "dom": r.home, "ext": r.away,
+                                 "hg": int(r.hg), "ag": int(r.ag), "p": mk,
                                  "m1": m1[0] if m1 else None, "m2": m2[0] if m2 else None,
                                  "cotes": [_f(r.odds_h), _f(r.odds_d), _f(r.odds_a),
                                            _f(r.odds_o25), _f(r.odds_u25)]})

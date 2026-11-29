@@ -4,17 +4,6 @@ Site d'analyse de matchs : probabilités de chaque pari, calculées uniquement a
 et des simulations (aucune IA). Couverture : Premier League, LaLiga, Serie A, Bundesliga, Ligue 1
 et sélections nationales. Coût : 0 €, sans clé API.
 
-## Nouveautés
-
-- **Coupes d'Europe** (Ligue des champions, Ligue Europa, Ligue Conférence) : calendrier ESPN + classement Elo
-  commun à 587 clubs européens (championnats nationaux + matchs européens sur 3 saisons). Les matchs
-  apparaissent dès qu'ils sont à moins de 10 jours.
-- **Avantage du terrain propre à chaque équipe** et mémoire plus longue (365 jours) : retenus parce qu'ils
-  améliorent les prévisions sur la saison 2025-26 (log loss 0,9996 → 0,9967 sur 1 752 matchs).
-- **Séries, bilans domicile/extérieur, confrontations** : affichés sur chaque match, mais pas utilisés dans le
-  calcul. Testés sur 2025-26, ils dégradaient les prévisions (forme sur 5 matchs : 1,0024 ; confrontations : 1,0004).
-- **Site simplifié** : chaque match est résumé en phrases (favori, buts attendus, pari le plus probable).
-
 ## Mise en ligne (10 minutes, une seule fois, depuis un ordinateur)
 
 1. Crée un compte sur github.com, puis **New repository** : nom `probas-foot`, **Public**, coche « Add a README ».
@@ -27,6 +16,15 @@ et sélections nationales. Coût : 0 €, sans clé API.
 
 Ensuite tout est automatique : calcul chaque nuit et chaque midi, données et logos enregistrés dans le dépôt.
 Si une exécution échoue, ouvre-la dans l'onglet Actions : le message d'erreur est en clair.
+
+## Sur le site
+
+- Matchs du jour par défaut, triés par heure (ou par compétition), favoris (étoile), recherche d'équipe.
+- Fiche équipe : classement, points, projection de fin de saison, Elo, forme, bilans domicile / extérieur, prochains matchs.
+- Onglet Résultats : les matchs des 7 derniers jours avec le pronostic calculé avant le match à côté du vrai score.
+- Badge de fiabilité des données par match, calculateur de cote, image story 9:16 à partager, lien direct vers un match.
+- Application installable sur téléphone (manifest.json + sw.js), fonctionne hors ligne avec les dernières données.
+- Thème clair / sombre.
 
 ## Logos
 
