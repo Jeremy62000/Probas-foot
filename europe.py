@@ -259,8 +259,11 @@ def fit_goals(m: pd.DataFrame):
     return {"a_dom": float(ah), "a_ext": float(aa), "b": float(b), "rho": float(rho)}
 
 
+MAX_GAP = 350  # au-delà, l'écart d'Elo n'augmente plus les chances (évite des 98 % irréalistes)
+
+
 def predict(gm, eh, ea, neutre=False):
-    d = (eh - ea) / 400
+    d = max(-MAX_GAP, min(MAX_GAP, eh - ea)) / 400
     ah, aa = (gm["a_dom"], gm["a_ext"]) if not neutre else ((gm["a_dom"] + gm["a_ext"]) / 2,) * 2
     lh, la = np.exp(ah + gm["b"] * d), np.exp(aa - gm["b"] * d)
     return float(lh), float(la), markets(score_matrix(lh, la, gm["rho"]))

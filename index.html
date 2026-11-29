@@ -385,7 +385,7 @@ function simRun(){const c=$('#sComp').value,h=$('#sHome').value,a=$('#sAway').va
  if(h===a){$('#simOut').innerHTML='<p class="note">Choisis deux équipes différentes.</p>';return}
  if(c==='NAT'){const M=D.nations.modele,R=n=>D.nations.classement.find(r=>r.nom===n);const adv=(R(h).elo-R(a).elo+(neu?0:M.dom))/400;
   lh=Math.exp(M.a+M.b*adv);la=Math.exp(M.a-M.b*adv);rho=M.rho;hc=R(h).code||'UN';ac=R(a).code||'UN'}
- else if(c==='EUR'){const M=D.europe.modele,R=n=>D.europe.classement.find(r=>r.equipe===n),d=(R(h).elo-R(a).elo)/400,mid=(M.a_dom+M.a_ext)/2;
+ else if(c==='EUR'){const M=D.europe.modele,R=n=>D.europe.classement.find(r=>r.equipe===n),d=Math.max(-350,Math.min(350,R(h).elo-R(a).elo))/400,mid=(M.a_dom+M.a_ext)/2;
   lh=Math.exp((neu?mid:M.a_dom)+M.b*d);la=Math.exp((neu?mid:M.a_ext)-M.b*d);rho=M.rho;hl=R(h).logo;al=R(a).logo}
  else{const P=D.ligues[c].params;lh=Math.exp(P.mu+P.home+((P.th||{})[h]||0)+P.att[h]+P.def[a]);la=Math.exp(P.mu+P.att[a]+P.def[h]);rho=P.rho}
  SIM={comp:c==='EUR'?'UCL':c,tournoi:'Simulation',dom:h,ext:a,code_dom:hc,code_ext:ac,logo_dom:hl,logo_ext:al,lh,la,p:mkts(grid(lh,la,rho)),cotes:{},heure:'',date:'',neutre:neu};
