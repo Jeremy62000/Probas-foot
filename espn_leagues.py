@@ -119,3 +119,21 @@ def dispersion(evs):
                       "tot": round(max(1.0, float(np.var(tot) / np.mean(tot))), 3),
                       "eq": round(max(1.0, float(np.var(eq) / np.mean(eq))), 3)}
     return out
+
+
+def missing_results(evs, ids, data, season):
+    """Matchs terminés chez ESPN mais pas encore publiés par football-data (même saison)."""
+    import pandas as pd
+    cur = data[data.season == season]
+    known = set(zip(cur.home, cur.away))
+    rows = []
+    for e in evs:
+        if not e.get("done") or e.get("hg") is None or e.get("ag") is None:
+            continue
+        h, a = ids.get(e["h_id"]), ids.get(e["a_id"])
+        if not h or not a or (h, a) in known:
+            continue
+        known.add((h, a))
+        rows.append({"date": pd.Timestamp(e["date"]), "home": h, "away": a,
+                     "hg": int(e["hg"]), "ag": int(e["ag"]), "season": season})
+    return pd.DataFrame(rows)

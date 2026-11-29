@@ -189,8 +189,21 @@ def main():
             log.warning("%s : aucune donnée", div)
             continue
         out["sources"][div] = {str(k): v for k, v in used.items()}
-        big5[div] = data
         cur = season_start_year(today)
+        # ESPN publie les scores dès la fin du match ; football-data a souvent 1 à 3 jours de retard
+        try:
+            evs = espn_leagues.events(div, today.date())
+            dteams = set(data[data.season == cur].home) | set(data[data.season == cur].away)
+            ids = espn_leagues.team_map(evs, dteams)
+            add = espn_leagues.missing_results(evs, ids, data, cur)
+            if len(add):
+                data = pd.concat([data, add], ignore_index=True).sort_values("date").reset_index(drop=True)
+                log.info("%s : %d résultats récents ajoutés depuis ESPN", div, len(add))
+                out["sources"][div][str(cur)] += f" + {len(add)} résultats ESPN"
+        except Exception as e:
+            log.warning("%s ESPN indisponible : %s", div, e)
+            evs, ids = [], {}
+        big5[div] = data
         extra = set(of_up.home) | set(of_up.away) if len(of_up) else set()
         p = clubs.fit_at(data, today + pd.Timedelta(days=1), cur, extra_teams=extra)
         sim, n_rest = clubs.season_projection(div, data, p, of_up, today)
@@ -198,8 +211,8 @@ def main():
         cur_teams = {r["equipe"] for r in sim}
         cards = clubs.team_cards(data, cur_teams, today)
         try:  # ESPN : stats de match (possession, tirs…) + calendrier complet avec horaires
-            evs = espn_leagues.events(div, today.date())
-            ids = espn_leagues.team_map(evs, cur_teams)
+            if not ids:
+                ids = espn_leagues.team_map(evs, cur_teams)
             est, up = espn_leagues.season_stats(evs, ids), espn_leagues.upcoming(evs, ids, today.date())
             disp = espn_leagues.dispersion(evs)
             log.info("%s ESPN : %d matchs, stats pour %d équipes, %d matchs à venir", div, len(evs), len(est), len(up))

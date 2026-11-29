@@ -877,7 +877,7 @@ function fiabHTML(F,key){if(!F)return '<p class="note">Pas encore de vérificati
   <div class="arb"><i style="width:${x.predit*100}%"></i><em>annoncé ${Math.round(x.predit*100)}</em></div><div class="arb ok2"><i style="width:${x.reussite*100}%"></i><em>passé ${Math.round(x.reussite*100)}</em></div></div>`).join('')}
   <p class="note" style="margin:10px 0 0">Les deux barres doivent être de la même longueur : c'est le cas, le modèle ne gonfle pas ses chiffres.</p></div>`;
  const TL={res:['🏆','Résultat (1N2, double chance)'],buts:['⚽','Nombre de buts'],btts:['🥅','Les deux équipes marquent']};
- if(Object.keys(T).length)h+=`<div class="blk"><h3>🧩 Par type de pari <span>paris annoncés à 70 %+</span></h3>${Object.entries(T).map(([k,v])=>`<div class="sbar sb2"><span>${TL[k][0]} ${TL[k][1]}</span><div class="pbar"><i style="width:${v.reussite*100}%"></i></div><b>${pc(v.reussite)}</b></div>`).join('')}</div>`;
+ if(Object.keys(T).length)h+=`<div class="blk"><h3>🧩 Par type de pari <span>paris annoncés à 70 %+</span></h3>${Object.entries(T).filter(([k,v])=>v.n>=100).map(([k,v])=>`<div class="sbar sb2"><span>${TL[k][0]} ${TL[k][1]}</span><div class="pbar"><i style="width:${v.reussite*100}%"></i></div><b>${pc(v.reussite)}</b></div>`).join('')}</div>`;
  const g=s.filter(x=>(x.n_cotes||0)>=30);
  if(g.length){const b=g.find(x=>x.seuil===.7)||g[0],mise=b.n_cotes*10,res=mise*b.roi;
   h+=`<div class="blk money"><h3>💶 Et côté argent ?</h3>
