@@ -1,9 +1,13 @@
 name: Mise à jour des probabilités
 
 on:
+  # 00h00 et 12h00 heure de Paris. GitHub ne connaît que l'heure UTC :
+  # 23h et 11h UTC en hiver, 22h et 10h UTC en été (l'étape « Heure de Paris » ignore le mauvais créneau).
   schedule:
-    - cron: "17 4 * * *"
-    - cron: "17 12 * * *"
+    - cron: "0 23 * * *"
+    - cron: "0 11 * * *"
+    - cron: "0 22 * * *"
+    - cron: "0 10 * * *"
   workflow_dispatch: {}
 
 permissions:
@@ -13,43 +17,64 @@ permissions:
 
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    outputs:
+      skip: ${{ steps.gate.outputs.skip }}
     steps:
+      - name: Heure de Paris
+        id: gate
+        run: |
+          OFF=$(TZ=Europe/Paris date +%z)
+          SCHED="${{ github.event.schedule }}"
+          SKIP=false
+          if [ "$OFF" = "+0200" ] && { [ "$SCHED" = "0 23 * * *" ] || [ "$SCHED" = "0 11 * * *" ]; }; then SKIP=true; fi
+          if [ "$OFF" = "+0100" ] && { [ "$SCHED" = "0 22 * * *" ] || [ "$SCHED" = "0 10 * * *" ]; }; then SKIP=true; fi
+          echo "skip=$SKIP" >> "$GITHUB_OUTPUT"
+          echo "Décalage Paris $OFF, créneau « $SCHED » : ignoré = $SKIP"
       - uses: actions/checkout@v4
+        if: steps.gate.outputs.skip != 'true'
       - uses: actions/setup-python@v5
+        if: steps.gate.outputs.skip != 'true'
         with:
           python-version: "3.12"
       - run: pip install -r requirements.txt
+        if: steps.gate.outputs.skip != 'true'
       - uses: actions/cache@v4
+        if: steps.gate.outputs.skip != 'true'
         with:
           path: data/raw
           key: raw-${{ github.run_id }}
           restore-keys: raw-
       - name: Collecte + modèles + simulation
+        if: steps.gate.outputs.skip != 'true'
         id: build
         run: |
           if [ -f pipeline/build.py ]; then python pipeline/build.py; else python build.py; fi
           if [ -f site/index.html ]; then echo "site=site" >> "$GITHUB_OUTPUT"; else echo "site=." >> "$GITHUB_OUTPUT"; fi
       - name: Enregistrer les données
+        if: steps.gate.outputs.skip != 'true'
         run: |
           S="${{ steps.build.outputs.site }}"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add "$S/data.json" "$S/logos"
+          git add "$S/data.json" "$S/logos" "$S/historique.json"
           git commit -m "Mise à jour des données $(date -u +%F)" || echo "Rien de nouveau"
           git push
       - uses: actions/configure-pages@v5
+        if: steps.gate.outputs.skip != 'true'
       - uses: actions/upload-pages-artifact@v3
+        if: steps.gate.outputs.skip != 'true'
         with:
           path: ${{ steps.build.outputs.site }}
 
   deploy:
     needs: build
+    if: needs.build.outputs.skip != 'true'
     runs-on: ubuntu-latest
     environment:
       name: github-pages

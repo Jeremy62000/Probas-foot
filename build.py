@@ -17,6 +17,7 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import clubs  # noqa: E402
 import espn_leagues  # noqa: E402
+import historique  # noqa: E402
 import europe  # noqa: E402
 import logos  # noqa: E402
 import nations  # noqa: E402
@@ -265,8 +266,10 @@ def main():
         out["logos"] = {}
 
     log.info("=== Coupes d'Europe")
+    eu_res = []
     try:
         eu, eu_bt = europe.build(big5, today)
+        eu_res = [(r["date"], r["dom"], r["ext"], r["hg"], r["ag"]) for r in eu_bt]
         log.info("Europe : %d matchs à venir", len(eu["a_venir"]))
         # logos ESPN copiés en local (image à partager, mode hors ligne)
         remote = {}
@@ -324,6 +327,26 @@ def main():
         out["fiabilite"] = {"clubs": evaluate(clubs_recs), "europe": evaluate(bt_all.get("EUR", [])),
                             "nations": evaluate(bt_all.get("NAT", [])),
                             "par_ligue": {k: evaluate(v) for k, v in bt_all.items() if v}}
+
+    # archive des pronostics d'avant-match + résultats (onglet Résultats)
+    if not args.today:
+        try:
+            hist = historique.load()
+            res = [(r.date.strftime("%Y-%m-%d"), r.home, r.away, r.hg, r.ag)
+                   for df in big5.values() for r in df[df.date >= today - pd.Timedelta(days=60)].itertuples()]
+            res += eu_res
+            res += [(r["date"], r["dom"], r["ext"], *map(int, r["score"].split("-"))) for r in nat["resultats"]]
+            top_nat = {r["nom"] for r in nat["classement"][:60]}
+            recs = [r for k, v in bt_all.items() for r in v if k != "NAT" or {r["dom"], r["ext"]} & top_nat]
+            nb = historique.backfill(hist, recs, today, out.get("logos", {}))
+            nf = historique.fill(hist, res)
+            ns = historique.snapshot(hist, out["matchs"], now)
+            historique.save(hist)
+            out["resultats"] = historique.summary(hist, today)
+            log.info("historique : %d matchs (%d reconstitués, %d résultats ajoutés, %d pronostics enregistrés)",
+                     len(hist), nb, nf, ns)
+        except Exception as e:
+            log.warning("historique indisponible : %s", e)
 
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
