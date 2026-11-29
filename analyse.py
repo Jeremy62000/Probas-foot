@@ -34,7 +34,7 @@ for div in LEAGUES:
         if r is None:
             continue
         row = {"div": div, "date": rec["date"], "saison": int(r.season), "hg": rec["hg"], "ag": rec["ag"],
-               **{"p_" + k: rec["p"][k] for k in MK}}
+               **{"p_" + k: rec["p"][k] for k in MK}, "lh": rec["lh"], "la": rec["la"], "rho": rec["rho"]}
         for k, (o, _) in MK.items():
             for kind, col in (("cl", f"odds_{o}"), ("max", f"max_{o}")):
                 v = getattr(r, col, np.nan)
@@ -124,6 +124,37 @@ for kind in ("cl", "max"):
 S2 = [s for s in S2 if s]
 for s in S2:
     print("¤" + json.dumps(s, ensure_ascii=False, default=float))
+
+# ---------- S3 : les 3 paris 12e Algo (prudent / équilibré / risqué) et la meilleure répartition de 20 €
+import paris3  # noqa: E402
+LV = ("prudent", "equilibre", "risque")
+for kind in ("cl", "max"):
+    R, SA, CO = [], [], []
+    for i in range(N):
+        c = {o: df.at[i, f"{kind}_{k}"] for k, (o, _) in MK.items() if df.at[i, f"{kind}_{k}"] == df.at[i, f"{kind}_{k}"]}
+        P = paris3.choose(df.at[i, "lh"], df.at[i, "la"], df.at[i, "rho"], c)
+        r = []
+        for lv in LV:
+            ok = paris3.grade(P[lv]["k"], df.at[i, "hg"], df.at[i, "ag"])
+            r.append(0.0 if ok is None else (P[lv]["cote"] - 1 if ok else -1.0))
+        R.append(r); SA.append(int(df.at[i, "saison"])); CO.append([P[lv]["est"] for lv in LV])
+    R, SA = np.array(R), np.array(SA)
+    out = {"kind": kind, "n": len(R), "roi": R.mean(0).round(4).tolist(), "est": np.array(CO).mean(0).round(3).tolist(),
+           "par_saison": {int(s): {"n": int((SA == s).sum()), "roi": R[SA == s].mean(0).round(4).tolist()} for s in np.unique(SA)},
+           "se": (R.std(0) / np.sqrt(len(R))).round(4).tolist()}
+    best = []
+    for a in range(21):
+        for b in range(21 - a):
+            for c3 in range(21 - a - b):
+                if a + b + c3 == 0:
+                    continue
+                g = R @ np.array([a, b, c3])
+                best.append((round(float(g.sum()), 1), a, b, c3, round(float(g.sum() / ((a + b + c3) * len(R))), 4),
+                             {int(s): round(float(g[SA == s].sum()), 1) for s in np.unique(SA)}))
+    best.sort(key=lambda x: -x[0])
+    out["top"] = best[:8]
+    out["splits"] = [x for x in best if (x[1], x[2], x[3]) in ((20, 0, 0), (0, 20, 0), (0, 0, 20), (10, 6, 4), (7, 7, 6), (5, 5, 10), (10, 5, 5), (12, 5, 3))]
+    print("€" + json.dumps(out, ensure_ascii=False, default=float))
 
 S = [s for s in S if s]
 S.sort(key=lambda s: -s["gain_10e"])

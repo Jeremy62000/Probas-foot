@@ -289,11 +289,12 @@ def backtest(div, data, today, step_days=7):
                 for r in test.itertuples():
                     if r.home not in p["att"] or r.away not in p["att"]:
                         continue
-                    _, _, mk = predict_match(p, r.home, r.away)
+                    lh, la, mk = predict_match(p, r.home, r.away)
                     m1 = implied([_f(r.odds_h), _f(r.odds_d), _f(r.odds_a)])
                     m2 = implied([_f(r.odds_o25), _f(r.odds_u25)])
                     recs.append({"comp": div, "date": r.date.strftime("%Y-%m-%d"), "dom": r.home, "ext": r.away,
                                  "hg": int(r.hg), "ag": int(r.ag), "p": mk,
+                                 "lh": round(float(lh), 4), "la": round(float(la), 4), "rho": round(float(p["rho"]), 4),
                                  "m1": m1[0] if m1 else None, "m2": m2[0] if m2 else None,
                                  "cotes": [_f(r.odds_h), _f(r.odds_d), _f(r.odds_a),
                                            _f(r.odds_o25), _f(r.odds_u25)]})
