@@ -52,6 +52,7 @@ ALIASES = {  # nom ESPN normalisé -> nom football-data
     "olympiacos": "Olympiakos", "paok salonika": "PAOK", "paok": "PAOK", "aek athens": "AEK",
     "union st gilloise": "St. Gilloise", "union saint gilloise": "St. Gilloise", "royale union sg": "St. Gilloise",
     "gent": "Gent", "kaa gent": "Gent", "red bull salzburg": "Salzburg", "salzburg": "Salzburg",
+    "deportivo": "La Coruna", "deportivo la coruna": "La Coruna",
     "ajax amsterdam": "Ajax", "feyenoord rotterdam": "Feyenoord", "twente": "Twente",
 }
 K_DOM, K_EUR, HFA = 20.0, 30.0, 65.0
