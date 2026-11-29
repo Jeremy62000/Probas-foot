@@ -103,7 +103,7 @@ for kind in ("cl", "max"):
 S = [s for s in S if s]
 S.sort(key=lambda s: -s["gain_10e"])
 res = {"matchs": N, "periode": [df.date.min(), df.date.max()], "saisons": sorted(df.saison.unique().tolist()),
-       "par_ligue_matchs": df.div.value_counts().to_dict(), "strategies": S}
+       "par_ligue_matchs": df["div"].value_counts().to_dict(), "strategies": S}
 Path("analyse.json").write_text(json.dumps(res, ensure_ascii=False, indent=1, default=float), encoding="utf-8")
 print(json.dumps({k: v for k, v in res.items() if k != "strategies"}, default=float))
 for s in S[:25]:
