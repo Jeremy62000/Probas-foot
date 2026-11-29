@@ -156,6 +156,51 @@ for kind in ("cl", "max"):
     out["splits"] = [x for x in best if (x[1], x[2], x[3]) in ((20, 0, 0), (0, 20, 0), (0, 0, 20), (10, 6, 4), (7, 7, 6), (5, 5, 10), (10, 5, 5), (12, 5, 3))]
     print("€" + json.dumps(out, ensure_ascii=False, default=float))
 
+
+# ---------- S4 : recherche large, apprise sur 2025, vérifiée sur 2026 (hors échantillon)
+from itertools import product  # noqa: E402
+SA = df.saison.values
+q = {}
+s1 = sum(1 / df["cl_" + k] for k in ("1", "N", "2"))
+for k in ("1", "N", "2"):
+    q[k] = (1 / df["cl_" + k] / s1).values
+s2 = 1 / df["cl_o25"] + 1 / df["cl_u25"]
+for k in ("o25", "u25"):
+    q[k] = (1 / df["cl_" + k] / s2).values
+PB = [(0, .2), (.2, .3), (.3, .4), (.4, .5), (.5, .6), (.6, .7), (.7, .8), (.8, 1), (0, 1)]
+OB = [(1, 1.5), (1.5, 2), (2, 3), (3, 5), (5, 99), (1, 99)]
+EB = [None, (-1, -.05), (-.05, 0), (0, .05), (.05, 1), (0, 1)]
+LG = ["all"] + sorted(df["div"].unique())
+found = []
+for kind in ("cl", "max"):
+    for k, pb, ob, eb, lg in product(MK, PB, OB, EB, LG):
+        odds = df[f"{kind}_{k}"].values
+        p = df["p_" + k].values
+        m = (p >= pb[0]) & (p < pb[1]) & (odds >= ob[0]) & (odds < ob[1]) & ~np.isnan(odds)
+        if eb:
+            ed = p - q[k]
+            m &= (ed >= eb[0]) & (ed < eb[1])
+        if lg != "all":
+            m &= (df["div"].values == lg)
+        r = np.where(WIN[k], odds - 1, -1.0)
+        a, b = m & (SA == 2025), m & (SA == 2026)
+        if a.sum() < 60 or b.sum() < 25:
+            continue
+        found.append({"kind": kind, "k": k, "p": pb, "cote": ob, "ecart": eb, "ligue": lg,
+                      "n25": int(a.sum()), "roi25": round(float(r[a].mean()), 4),
+                      "n26": int(b.sum()), "roi26": round(float(r[b].mean()), 4),
+                      "se26": round(float(r[b].std() / np.sqrt(b.sum())), 4),
+                      "n": int(m.sum()), "roi": round(float(r[m].mean()), 4), "se": round(float(r[m].std() / np.sqrt(m.sum())), 4)})
+print("£" + json.dumps({"nb_testees": len(found)}))
+top25 = sorted(found, key=lambda x: -x["roi25"])[:40]
+for x in top25:
+    print("£" + json.dumps(dict(x, liste="top2025"), default=float))
+both = sorted([x for x in found if x["roi25"] > 0 and x["roi26"] > 0 and x["n"] >= 150], key=lambda x: -min(x["roi25"], x["roi26"]))[:40]
+for x in both:
+    print("£" + json.dumps(dict(x, liste="deux_saisons"), default=float))
+oos = [x["roi26"] for x in top25]
+print("£" + json.dumps({"moy_2026_des_top2025": round(float(np.mean(oos)), 4), "part_positives": round(float(np.mean(np.array(oos) > 0)), 3)}))
+
 S = [s for s in S if s]
 S.sort(key=lambda s: -s["gain_10e"])
 res = {"matchs": N, "periode": [df.date.min(), df.date.max()], "saisons": sorted(df.saison.unique().tolist()),
