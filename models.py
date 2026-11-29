@@ -5,7 +5,7 @@ import numpy as np
 from scipy.optimize import minimize, minimize_scalar
 from scipy.stats import poisson
 
-from config import HALF_LIFE_DAYS, MAX_GOALS, REG_STRENGTH, PROMOTED_PRIOR
+from config import HALF_LIFE_DAYS, MAX_GOALS, REG_STRENGTH, PROMOTED_PRIOR, TEAM_HOME_REG
 
 
 # ---------------------------------------------------------------- grille des scores
@@ -48,10 +48,10 @@ def markets(m: np.ndarray) -> dict:
 
 # ---------------------------------------------------------------- modèle clubs
 def fit_strengths(home, away, yh, ya, days_ago, teams, priors):
-    """Ajuste μ, avantage domicile, attaque et défense de chaque équipe.
+    """Ajuste μ, avantage domicile (général + propre à chaque équipe), attaque et défense.
 
-    log λ_dom = μ + dom + att[dom] + def[ext]
-    log λ_ext = μ       + att[ext] + def[dom]
+    log λ_dom = μ + dom + dom_équipe[dom] + att[dom] + def[ext]
+    log λ_ext = μ                        + att[ext] + def[dom]
     Les matchs récents pèsent plus (demi-vie HALF_LIFE_DAYS).
     """
     idx = {t: k for k, t in enumerate(teams)}
@@ -64,31 +64,32 @@ def fit_strengths(home, away, yh, ya, days_ago, teams, priors):
 
     def f(x):
         mu, h = x[0], x[1]
-        att, de = x[2:2 + n], x[2 + n:]
-        llh = mu + h + att[hi] + de[ai]
+        att, de, th = x[2:2 + n], x[2 + n:2 + 2 * n], x[2 + 2 * n:]
+        llh = mu + h + th[hi] + att[hi] + de[ai]
         lla = mu + att[ai] + de[hi]
         lh, la = np.exp(llh), np.exp(lla)
         loss = np.sum(w * (lh - yh * llh)) + np.sum(w * (la - ya * lla))
-        loss += REG_STRENGTH * (np.sum((att - pa) ** 2) + np.sum((de - pd_) ** 2))
+        loss += REG_STRENGTH * (np.sum((att - pa) ** 2) + np.sum((de - pd_) ** 2)) + TEAM_HOME_REG * np.sum(th ** 2)
         rh, ra = w * (lh - yh), w * (la - ya)
         g = np.zeros_like(x)
         g[0] = rh.sum() + ra.sum()
         g[1] = rh.sum()
-        g_att = np.bincount(hi, rh, n) + np.bincount(ai, ra, n) + 2 * REG_STRENGTH * (att - pa)
-        g_def = np.bincount(ai, rh, n) + np.bincount(hi, ra, n) + 2 * REG_STRENGTH * (de - pd_)
-        g[2:2 + n], g[2 + n:] = g_att, g_def
+        g[2:2 + n] = np.bincount(hi, rh, n) + np.bincount(ai, ra, n) + 2 * REG_STRENGTH * (att - pa)
+        g[2 + n:2 + 2 * n] = np.bincount(ai, rh, n) + np.bincount(hi, ra, n) + 2 * REG_STRENGTH * (de - pd_)
+        g[2 + 2 * n:] = np.bincount(hi, rh, n) + 2 * TEAM_HOME_REG * th
         return loss, g
 
-    x0 = np.zeros(2 + 2 * n); x0[0] = np.log(max(np.average(np.r_[yh, ya]), 0.3)); x0[1] = 0.2
-    res = minimize(f, x0, jac=True, method="L-BFGS-B")
-    x = res.x
+    x0 = np.zeros(2 + 3 * n); x0[0] = np.log(max(np.average(np.r_[yh, ya]), 0.3)); x0[1] = 0.2
+    x = minimize(f, x0, jac=True, method="L-BFGS-B").x
     return {"mu": float(x[0]), "home": float(x[1]),
             "att": {t: float(x[2 + k]) for k, t in enumerate(teams)},
-            "def": {t: float(x[2 + n + k]) for k, t in enumerate(teams)}}
+            "def": {t: float(x[2 + n + k]) for k, t in enumerate(teams)},
+            "th": {t: float(x[2 + 2 * n + k]) for k, t in enumerate(teams)}}
 
 
 def lambdas(params, home, away):
-    lh = np.exp(params["mu"] + params["home"] + params["att"][home] + params["def"][away])
+    th = params.get("th", {}).get(home, 0.0)
+    lh = np.exp(params["mu"] + params["home"] + th + params["att"][home] + params["def"][away])
     la = np.exp(params["mu"] + params["att"][away] + params["def"][home])
     return float(lh), float(la)
 

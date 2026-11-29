@@ -32,7 +32,8 @@ LEAGUES = {
 N_SEASONS = 3
 
 # Modèle clubs
-HALF_LIFE_DAYS = 180        # poids d'un match divisé par 2 tous les 180 jours
+HALF_LIFE_DAYS = 365        # poids d'un match divisé par 2 tous les 365 jours (meilleur score en validation)
+TEAM_HOME_REG = 15.0        # avantage du terrain propre à chaque équipe, rappelé vers la moyenne
 XG_WEIGHT = 0.6             # part des xG dans la cible (le reste = buts réels)
 REG_STRENGTH = 4.0          # rappel des forces vers la moyenne (évite les excès)
 PROMOTED_PRIOR = (-0.20, 0.20)  # promu : attaque plus faible, défense plus faible

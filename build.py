@@ -16,6 +16,7 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import clubs  # noqa: E402
+import europe  # noqa: E402
 import logos  # noqa: E402
 import nations  # noqa: E402
 import sources  # noqa: E402
@@ -116,6 +117,7 @@ def main():
            "saison": f"{season_start_year(today)}-{season_start_year(today) + 1}",
            "ligues": {}, "matchs": [], "sources": {}}
     bt_all = {}
+    big5 = {}
 
     for div, cfg in LEAGUES.items():
         log.info("=== %s", cfg["nom"])
@@ -124,6 +126,7 @@ def main():
             log.warning("%s : aucune donnée", div)
             continue
         out["sources"][div] = {str(k): v for k, v in used.items()}
+        big5[div] = data
         cur = season_start_year(today)
         extra = set(of_up.home) | set(of_up.away) if len(of_up) else set()
         p = clubs.fit_at(data, today + pd.Timedelta(days=1), cur, extra_teams=extra)
@@ -135,7 +138,8 @@ def main():
             "ldc": cfg["ldc"], "relegation": cfg["relegation"],
             "params": {"mu": round(p["mu"], 4), "home": round(p["home"], 4), "rho": round(p["rho"], 4),
                        "att": {t: round(v, 4) for t, v in p["att"].items() if t in cur_teams},
-                       "def": {t: round(v, 4) for t, v in p["def"].items() if t in cur_teams}},
+                       "def": {t: round(v, 4) for t, v in p["def"].items() if t in cur_teams},
+                       "th": {t: round(v, 4) for t, v in p["th"].items() if t in cur_teams}},
             "xg_part": round(p["xg_share"], 3), "classement": sim, "matchs_restants": n_rest,
             "derniere_journee": data[data.season == cur].date.max().strftime("%Y-%m-%d")
             if (data.season == cur).any() else None,
@@ -155,6 +159,17 @@ def main():
         log.warning("logos indisponibles : %s", e)
         out["logos"] = {}
 
+    log.info("=== Coupes d'Europe")
+    try:
+        eu, eu_bt = europe.build(big5, today)
+        out["europe"] = {"classement": eu["classement"], "modele": eu["modele"]}
+        out["matchs"] += eu["a_venir"]
+        out["sources"]["EUR"] = {"matchs": "ESPN", "championnats": "football-data.co.uk"}
+        if not args.no_backtest:
+            bt_all["EUR"] = eu_bt
+    except Exception as e:
+        log.warning("coupes d'Europe indisponibles : %s", e)
+
     log.info("=== Nations")
     nat, nat_bt = nations.build(sources.nations(), today)
     out["nations"] = nat
@@ -164,8 +179,9 @@ def main():
         bt_all["NAT"] = nat_bt
 
     if bt_all:
-        clubs_recs = [r for k, v in bt_all.items() if k != "NAT" for r in v]
-        out["fiabilite"] = {"clubs": evaluate(clubs_recs), "nations": evaluate(bt_all.get("NAT", [])),
+        clubs_recs = [r for k, v in bt_all.items() if k not in ("NAT", "EUR") for r in v]
+        out["fiabilite"] = {"clubs": evaluate(clubs_recs), "europe": evaluate(bt_all.get("EUR", [])),
+                            "nations": evaluate(bt_all.get("NAT", [])),
                             "par_ligue": {k: evaluate(v) for k, v in bt_all.items() if v}}
 
     OUT.parent.mkdir(parents=True, exist_ok=True)

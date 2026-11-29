@@ -5,6 +5,7 @@ from datetime import timedelta
 import numpy as np
 import pandas as pd
 
+import context
 import sources
 from config import (LEAGUES, N_SEASONS, XG_WEIGHT, N_SIMULATIONS, UPCOMING_DAYS,
                     HALF_LIFE_DAYS, season_start_year, fd_code, of_code)
@@ -87,7 +88,7 @@ def fit_at(data, cutoff, current_season, extra_teams=()):
     ya = np.where(has, XG_WEIGHT * np.nan_to_num(xa) + (1 - XG_WEIGHT) * ga, ga)
     days = (cutoff - train.date).dt.days.values
     p = fit_strengths(train.home.values, train.away.values, yh, ya, days, teams, priors)
-    lh = np.exp(p["mu"] + p["home"] + np.array([p["att"][t] for t in train.home]) +
+    lh = np.exp(p["mu"] + p["home"] + np.array([p["att"][t] + p["th"][t] for t in train.home]) +
                 np.array([p["def"][t] for t in train.away]))
     la = np.exp(p["mu"] + np.array([p["att"][t] for t in train.away]) +
                 np.array([p["def"][t] for t in train.home]))
@@ -154,6 +155,7 @@ def upcoming_matches(div, data, p, fixtures, of_upcoming, today):
                        "o25": m2[0][0] if m2 else None},
             "cotes": {k: v for k, v in best.items() if v},
             "forme_dom": form(data, h, r["date"]), "forme_ext": form(data, a, r["date"]),
+            "ctx": context.build(data, h, a, r["date"], data[data.season == cur].date.min()),
         })
     out.sort(key=lambda x: (x["date"], x["heure"]))
     return out
