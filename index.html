@@ -313,8 +313,8 @@ select{font:600 15px Inter,sans-serif;height:48px;padding:0 14px;border-radius:1
 .pko span{font-size:11.5px;color:var(--mute);font-weight:600}.pko b{font-size:13.5px;line-height:1.25}.pko small{font-size:12px;color:var(--mute)}
 .lvbar{display:flex;align-items:center;gap:12px;margin:0 0 14px}.lvbar>span{font-size:13px;color:var(--mute);font-weight:600;white-space:nowrap}.lvbar .seg{flex:1;max-width:460px}
 .b2{display:flex;flex-direction:column;min-width:0}.b2>b.one{font-size:14px}.b2>b.one.f2{font-size:13px}.b2>b.one.f3{font-size:12px}.b2 small{font-size:12.5px}
-.dlv{display:flex;gap:6px;flex-wrap:wrap;margin:-4px 0 10px}.dlv span{background:var(--c1);border-radius:999px;padding:5px 10px;font-size:12.5px;color:var(--mute)}.dlv span.on{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--acc) 60%,transparent)}
-.lv3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0 14px}.lv3 button{background:var(--c1);border-radius:18px;padding:10px 8px;display:flex;flex-direction:column;gap:2px;text-align:center;box-shadow:inset 0 0 0 1.5px transparent}
+.dlv{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:-4px 0 10px}.dlv span{background:var(--c1);border-radius:999px;padding:6px 4px;font-size:12px;color:var(--mute);text-align:center;white-space:nowrap}.dlv span.on{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--acc) 60%,transparent)}
+.lv3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0 14px}.lv3>*{background:var(--c1);border-radius:18px;padding:10px 8px;display:flex;flex-direction:column;gap:2px;text-align:center;box-shadow:inset 0 0 0 1.5px transparent}
 .lv3 button.on{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--acc) 60%,transparent)}.lv3 b{font-size:18px}.lv3 small{font-size:11.5px;color:var(--mute)}
 @media(max-width:560px){.lvbar>span{display:none}.lvbar .seg{max-width:none}}.pkm small{font-size:12.5px;color:var(--mute)}.pkp{font-size:30px;font-weight:800;letter-spacing:-.02em;color:var(--accTx);white-space:nowrap}
 /* chargement */
@@ -918,14 +918,12 @@ let RC='all';
 const eur=g=>(g>=0?'+':'−')+Math.abs(g).toFixed(2).replace('.',',')+' €';
 const betOf=(e,lv=LV)=>e.paris3?e.paris3[lv]:null;
 const aggR=(L,lv=LV)=>{const B=L.map(e=>betOf(e,lv)).filter(Boolean),b=B.filter(x=>x.ok!=null);return{n:L.length,f:L.filter(e=>e.fav_ok).length,s:L.filter(e=>e.sc_ok).length,p:b.length,w:b.filter(x=>x.ok).length,r:B.length-b.length,g:B.reduce((a,x)=>a+x.gain,0),c:b.length?b.reduce((a,x)=>a+x.cote,0)/b.length:0}};
-function resRowR(e){const m={...e,p:{'1':e.p[0],N:e.p[1],'2':e.p[2]}},[h,hc,hl]=side(m,'dom'),[a,ac,al]=side(m,'ext'),mk=ok=>`<span class="${ok?'ok':'ko'}" aria-label="${ok?'juste':'faux'}">${ok?'✓':'✗'}</span>`;
- const nm=k=>k==='1'?e.dom:k==='2'?e.ext:'Match nul',fp=e.p[['1','N','2'].indexOf(e.fav)],b=betOf(e);
+function resRowR(e){const m={...e,p:{'1':e.p[0],N:e.p[1],'2':e.p[2]}},[h,hc,hl]=side(m,'dom'),[a,ac,al]=side(m,'ext'),mk=ok=>`<span class="${ok?'ok':'ko'}" aria-label="${ok?'gagné':'perdu'}">${ok?'✓':'✗'}</span>`;
+ const L=Object.keys(LVL).map(k=>{const b=betOf(e,k);if(!b)return'';
+  return `<div class="bres">${b.ok==null?'<span class="nob" aria-label="remboursé">↩</span>':mk(b.ok)}<span class="b2"><b class="one ${fitL(b.lab)}">${LVL[k][0]} ${esc(b.lab)}</b><small>${LVL[k][1]} · ${pr(b.p)} · cote ${cote(b)} → <b class="${b.gain>0?'pos':b.gain<0?'neg':''}">${b.ok==null?'remboursé':eur(b.gain)}</b></small></span></div>`}).join('');
  return `<div class="mr br" style="${tint(m)}"><div class="vs3"><button class="tm h" data-team="${esc(h)}"><span>${fs(h)}${esc(h)}</span>${crest(h,hc,'',hl)}</button>
  <div class="tc">${clogo(e.comp,16)}<b class="sco">${e.hg} - ${e.ag}</b><small>${e.heure?esc(e.heure):'Terminé'}</small></div><button class="tm a" data-team="${esc(a)}">${crest(a,ac,'',al)}<span>${esc(a)}${fs(a)}</span></button></div>
- <div class="bres">${mk(e.sc_ok)}<span>🔮 Score prédit : <b>${e.sc[0]} - ${e.sc[1]}</b> (${pc(e.sp)})</span></div>
- <div class="bres">${mk(e.fav_ok)}<span>🏆 1N2 prédit : <b>${esc(nm(e.fav))}</b> ${pr(fp)} · vrai : <b>${esc(nm(e.reel))}</b></span></div>
- <div class="bres">${b?`${b.ok==null?'<span class="nob" aria-label="remboursé">↩</span>':mk(b.ok)}<span class="b2"><b class="one ${fitL(b.lab)}">${LVL[LV][0]} ${esc(b.lab)}</b><small>${pr(b.p)} · cote ${cote(b)} → <b class="${b.gain>0?'pos':b.gain<0?'neg':''}">${b.ok==null?'remboursé':eur(b.gain)}</b></small></span>`:'<span class="nob">–</span><span>Pas de pari enregistré</span>'}</div>
- ${e.src==='reconstitue'?'<p class="note" style="margin:6px 0 0;font-size:11.5px">Pronostic reconstitué</p>':''}</div>`}
+ ${L||'<div class="bres"><span class="nob">–</span><span>Pas de pari enregistré</span></div>'}</div>`}
 function renderRes(){const R=D.resultats,el=$('#resv');if(!R||!R.matchs||!R.matchs.length){el.innerHTML='<p class="note">Les résultats apparaîtront après la prochaine mise à jour (0h ou 12h).</p>';return}
  let days=[addD(D.date_ref,-1),addD(D.date_ref,-2)],old=false;
  if(!R.matchs.some(e=>days.includes(e.date))){days=[...new Set(R.matchs.map(e=>e.date))].sort().reverse().slice(0,2);old=true}
@@ -934,12 +932,11 @@ function renderRes(){const R=D.resultats,el=$('#resv');if(!R||!R.matchs||!R.matc
  const LT=Object.keys(LVL).map(k=>[k,aggR(L,k)]),tot=LT.reduce((a,[,x])=>a+x.g,0);
  let h=(old?`<p class="note" style="margin:0 0 12px">Pas de match hier ni avant-hier : voici les 2 derniers jours de matchs.</p>`:'')+
  `<div class="blk"><h3>💶 Récap ${days.map(dn).reverse().join(' + ').toLowerCase()} <span>${rg.mise} € par pari</span></h3>
- <div class="lv3" style="margin:0" role="group" aria-label="Niveau de risque">${LT.map(([k,x])=>`<button data-lv="${k}" class="${k===LV?'on':''}"><small>${LVL[k][0]} ${LVL[k][1]}</small><b class="${x.g>0?'pos':x.g<0?'neg':''}">${eur(x.g)}</b><small>${x.w}/${x.p} gagnés${x.r?` · ${x.r} remb.`:''}</small></button>`).join('')}</div>
- <p class="note" style="margin:10px 0 0">Les 3 niveaux joués ensemble : <b class="${tot>0?'pos':tot<0?'neg':''}">${eur(tot)}</b> pour ${(LT.reduce((a,[,x])=>a+x.p,0)*rg.mise).toLocaleString('fr-FR')} € misés. Touche un niveau pour voir ses paris.</p></div>
- <div class="pills">${['all','fav',...comps].map(c=>`<button class="pill ${c===RC?'on':''}" data-rc="${c}">${c==='all'?'Toutes':c==='fav'?IC.star+'Favoris':clogo(c,18)+esc(COMP[c])}</button>`).join('')}</div>
- <div class="bento"><div class="bx"><small>🏆 Bon 1N2 · ${T.f}/${T.n}</small><b>${T.n?pc(T.f/T.n):'–'}</b></div><div class="bx"><small>🔮 Scores exacts trouvés</small><b>${T.s}/${T.n}</b></div></div>`;
- h+=days.filter(d=>L.some(e=>e.date===d)).map(d=>{const g=L.filter(e=>e.date===d),x=aggR(g),lv=Object.keys(LVL).map(k=>{const y=aggR(g,k);return `<span class="${k===LV?'on':''}">${LVL[k][0]} <b class="${y.g>0?'pos':y.g<0?'neg':''}">${eur(y.g)}</b></span>`}).join('');
-  return `<div class="grp"><h2>${esc(dn(d))}</h2><span>🏆 ${x.f}/${x.n}</span></div><div class="dlv">${lv}</div>`+g.map(resRowR).join('')}).join('')||'<p class="note">Aucun match pour ce filtre.</p>';
+ <div class="lv3" style="margin:0">${LT.map(([k,x])=>`<div><small>${LVL[k][0]} ${LVL[k][1]}</small><b class="${x.g>0?'pos':x.g<0?'neg':''}">${eur(x.g)}</b><small>${x.w}/${x.p} gagnés${x.r?` · ${x.r} remb.`:''}</small></div>`).join('')}</div>
+ <p class="note" style="margin:10px 0 0">Les 3 niveaux joués ensemble : <b class="${tot>0?'pos':tot<0?'neg':''}">${eur(tot)}</b> pour ${(LT.reduce((a,[,x])=>a+x.p,0)*rg.mise).toLocaleString('fr-FR')} € misés. Chaque match a ses 3 paris : un prudent, un équilibré, un risqué.</p></div>
+ <div class="pills">${['all','fav',...comps].map(c=>`<button class="pill ${c===RC?'on':''}" data-rc="${c}">${c==='all'?'Toutes':c==='fav'?IC.star+'Favoris':clogo(c,18)+esc(COMP[c])}</button>`).join('')}</div>`;
+ h+=days.filter(d=>L.some(e=>e.date===d)).map(d=>{const g=L.filter(e=>e.date===d),x=aggR(g),lv=Object.keys(LVL).map(k=>{const y=aggR(g,k);return `<span>${LVL[k][0]} ${y.w}/${y.p} · <b class="${y.g>0?'pos':y.g<0?'neg':''}">${eur(y.g)}</b></span>`}).join('');
+  return `<div class="grp"><h2>${esc(dn(d))}</h2><span>${x.n} match${x.n>1?'s':''}</span></div><div class="dlv">${lv}</div>`+g.map(resRowR).join('')}).join('')||'<p class="note">Aucun match pour ce filtre.</p>';
  h+=`<div class="alert" style="display:block;margin-top:14px">🎯 <b style="color:var(--ink)">Les 3 paris 12e Algo</b> (${rg.mise} € chacun) : 🛡️ <b style="color:var(--ink)">Prudent</b>, 68 % ou plus avec une cote d'au moins 1,20 · ⚖️ <b style="color:var(--ink)">Équilibré</b>, cote 1,50 à 2,15 · 🔥 <b style="color:var(--ink)">Risqué</b>, cote 2,30 à 4,50, souvent un combiné. ~ = cote estimée. Aucun gain n'est garanti.</div>`;
  el.innerHTML=h}
 
