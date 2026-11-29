@@ -1,0 +1,2 @@
+<!doctype html><meta charset="utf-8"><title>test</title><pre id="o">…</pre>
+<script>fetch('https://site.api.espn.com/apis/site/v2/sports/soccer/fra.1/scoreboard?dates=20261129',{cache:'no-store'}).then(r=>r.json()).then(j=>{document.getElementById('o').textContent='OK '+(j.events||[]).map(e=>e.id+' '+e.status.type.state+' '+e.competitions[0].competitors.map(c=>c.homeAway+':'+c.score).join(' ')).join(' | ')}).catch(e=>{document.getElementById('o').textContent='ERREUR '+e})</script>

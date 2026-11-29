@@ -971,12 +971,13 @@ function liveHTML(){const C=liveCands();if(!C.length&&!LIVE)return '';
 
 function renderRes(){const R=D.resultats,el=$('#resv');if(!R||!R.matchs||!R.matchs.length){el.innerHTML=liveHTML()+'<p class="note">Les résultats apparaîtront après la prochaine mise à jour (0h ou 12h).</p>';return}
  let days=[addD(D.date_ref,-1),addD(D.date_ref,-2)],old=false;
+ if(R.matchs.some(e=>e.date===D.date_ref))days.unshift(D.date_ref);
  if(!R.matchs.some(e=>days.includes(e.date))){days=[...new Set(R.matchs.map(e=>e.date))].sort().reverse().slice(0,2);old=true}
  const M=R.matchs.filter(e=>days.includes(e.date)),comps=Object.keys(COMP).filter(c=>M.some(e=>e.comp===c));if(!['all','fav',...comps].includes(RC))RC='all';
- const L=M.filter(e=>RC==='all'||(RC==='fav'?matchFav(e):e.comp===RC)),T=aggR(L),rg=R.regle,dn=d=>d===addD(D.date_ref,-1)?'Hier':d===addD(D.date_ref,-2)?'Avant-hier':dShort(d);
+ const L=M.filter(e=>RC==='all'||(RC==='fav'?matchFav(e):e.comp===RC)),T=aggR(L),rg=R.regle,dn=d=>d===D.date_ref?"Aujourd'hui":d===addD(D.date_ref,-1)?'Hier':d===addD(D.date_ref,-2)?'Avant-hier':dShort(d);
  const LT=Object.keys(LVL).map(k=>[k,aggR(L,k)]),tot=LT.reduce((a,[,x])=>a+x.g,0);
  let h=liveHTML()+(old?`<p class="note" style="margin:0 0 12px">Pas de match hier ni avant-hier : voici les 2 derniers jours de matchs.</p>`:'')+
- `<div class="blk"><h3>💶 Récap ${days.map(dn).reverse().join(' + ').toLowerCase()} <span>${rg.mise} € par pari</span></h3>
+ `<div class="blk"><h3>💶 Récap ${days.length>2?'des 3 derniers jours':days.map(dn).reverse().join(' + ').toLowerCase()} <span>${rg.mise} € par pari</span></h3>
  <div class="lv3" style="margin:0">${LT.map(([k,x])=>`<div><small>${LVL[k][0]} ${LVL[k][1]}</small><b class="${x.g>0?'pos':x.g<0?'neg':''}">${eur(x.g)}</b><small>${x.w}/${x.p} gagnés${x.r?` · ${x.r} remb.`:''}</small></div>`).join('')}</div>
  <p class="note" style="margin:10px 0 0">Les 3 niveaux joués ensemble : <b class="${tot>0?'pos':tot<0?'neg':''}">${eur(tot)}</b> pour ${(LT.reduce((a,[,x])=>a+x.p,0)*rg.mise).toLocaleString('fr-FR')} € misés. Chaque match a ses 3 paris : un prudent, un équilibré, un risqué.</p></div>
  <div class="pills">${['all','fav',...comps].map(c=>`<button class="pill ${c===RC?'on':''}" data-rc="${c}">${c==='all'?'Toutes':c==='fav'?IC.star+'Favoris':clogo(c,18)+esc(COMP[c])}</button>`).join('')}</div>`;
