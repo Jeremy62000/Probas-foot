@@ -552,7 +552,7 @@ function row(m,showComp){const[h,hc,hl]=side(m,'dom'),[a,ac,al]=side(m,'ext'),pk
  return `<button class="mr ${m.id===sel?'sel':''}" data-id="${esc(m.id)}" style="${tint(m)}"><div class="vs3"><div class="tm h"><span>${fs(h)}${esc(h)}</span>${crest(h,hc,'',hl)}</div>
  <div class="tc">${showComp?clogo(m.comp,16):''}<b>${esc(m.heure||'–')}</b><small>${esc(m.heure?dDM(m.date):'heure à venir')}</small></div><div class="tm a">${crest(a,ac,'',al)}<span>${esc(a)}${fs(a)}</span></div></div>
  ${pb3(m.p)}
- <div class="say1"><span class="s1l">${q?`<i class="qd ${q[1]}" title="${q[0]}"></i>`:''}<span>${LVL[pk.lv][0]}</span><b class="${fitL(pk.lab)}">${esc(pk.lab)}</b></span><small>${pr(sv)} · cote ${cote(pk)}</small></div></button>`}
+ <div class="say1"><span class="s1l">${q?`<i class="qd ${q[1]}" title="${q[0]}"></i>`:''}<span>${LVL[pk.lv][0]}</span><b class="${fitL(pk.lab)}">${esc(pk.lab)}</b></span><small>${pr(sv)} · cote ${cote(pk)} · mise ${STAKE[pk.lv]} €</small></div></button>`}
 function renderList(){renderDays();$('#lvBar').innerHTML=`<span>🎯 Paris proposés</span>${lvlSeg()}`;$('#comps').innerHTML=pillsHTML(COMPF,'data-comp');{const o=$('#comps .pill.on');if(o)o.scrollIntoView({block:'nearest',inline:'nearest'})}
  $$('#sortSeg button').forEach(b=>b.classList.toggle('on',b.dataset.sort===SORT));
  const L=dayList();renderBento(L);
@@ -572,7 +572,7 @@ function featHTML(m){const[h,hc,hl]=side(m,'dom'),[a,ac,al]=side(m,'ext'),p=m.p,
  return `<button class="feat rel" data-id="${esc(m.id)}" style="${tint(m)}">${wmark(m)}<div class="meta"><span><b>Le gros match</b> · ${esc(compName(m))}</span><span>${esc(relDay(m.date))}</span></div>
  <div class="vs3"><div class="side">${crest(h,hc,'l',hl)}${esc(h)}<small>Domicile</small></div><div class="mid"><b>${esc(m.heure||dDM(m.date))}</b><small>${m.heure?'Coup d\'envoi':'Horaire à venir'}</small></div><div class="side">${crest(a,ac,'l',al)}${esc(a)}<small>Extérieur</small></div></div>
  <div class="tiles"><div class="tile ${k1?'hi':''}"><small>${esc(h)} gagne</small>${cu(p['1'])}</div><div class="tile"><small>Match nul</small>${cu(p.N)}</div><div class="tile ${k1?'':'hi'}"><small>${esc(a)} gagne</small>${cu(p['2'])}</div></div>
- <div class="say1 say"><span class="s1l"><span>${LVL[pk.lv][0]}</span><b class="${fitL(pk.lab)}">${esc(pk.lab)}</b></span><small>${pr(sv)} · cote ${cote(pk)}</small></div></button>`}
+ <div class="say1 say"><span class="s1l"><span>${LVL[pk.lv][0]}</span><b class="${fitL(pk.lab)}">${esc(pk.lab)}</b></span><small>${pr(sv)} · cote ${cote(pk)} · mise ${STAKE[pk.lv]} €</small></div></button>`}
 function renderBento(L){const big=pickBig(L);if(!big){$('#bento').innerHTML='';return}
  const cand=L.length?L:D.matchs.filter(m=>m.date<=addD(D.date_ref,3));
  const top=cand.map(m=>{const[k,v]=safest(m.p);return{m,k,v}}).sort((a,b)=>b.v-a.v).slice(0,3);
@@ -619,14 +619,15 @@ let LV=store.get('lvl','prudent');if(!LVL[LV])LV='prudent';
 const lvlSeg=()=>`<div class="seg sm lvseg" role="group" aria-label="Niveau de risque">${Object.entries(LVL).map(([k,v])=>`<button data-lv="${k}" class="${k===LV?'on':''}" aria-pressed="${k===LV}">${v[0]} ${v[1]}</button>`).join('')}</div>`;
 function pickL(m,lv=LV){const b=m.paris3&&m.paris3[lv];if(b)return{...b,lv};const o=pick12(m);return{...o,lab:LAB[o.k](m),lv:'prudent'}}
 const cote=b=>`${b.est?'~':''}${fx(b.cote)}`;
+const STAKE={prudent:12,equilibre:5,risque:3},MATCH_STAKE=20,sg=(g,lv)=>g*STAKE[lv]/10;
 const fitL=t=>t.length>44?'f3':t.length>36?'f2':t.length>28?'f1':'';
 function pickHTML(m){const b=pickL(m),G=D.resultats&&D.resultats.global,g=G&&G[LV];
  if(!m.paris3)return `<div class="blk pk"><h3>🎯 Le pari 12e Algo</h3><div class="pkm"><div><b>${esc(b.lab)}</b><small>passe ${sur(b.p)} · cote juste ${fx(1/b.p)}</small></div><span class="pkp">${pr(b.p)}</span></div></div>`;
- const others=Object.keys(LVL).filter(k=>k!==LV).map(k=>{const o=m.paris3[k];return `<button class="pko" data-lv="${k}"><span>${LVL[k][0]} ${LVL[k][1]}</span><b>${esc(o.lab)}</b><small>${pr(o.p)} · cote ${cote(o)}</small></button>`}).join('');
+ const others=Object.keys(LVL).filter(k=>k!==LV).map(k=>{const o=m.paris3[k];return `<button class="pko" data-lv="${k}"><span>${LVL[k][0]} ${LVL[k][1]}</span><b>${esc(o.lab)}</b><small>${pr(o.p)} · cote ${cote(o)} · ${STAKE[k]} €</small></button>`}).join('');
  return `<div class="blk pk"><h3>🎯 Les 3 paris 12e Algo <span>3 niveaux</span></h3>${lvlSeg()}
- <div class="pkm" style="margin-top:14px"><div><b class="one ${fitL(b.lab)}">${esc(b.lab)}</b><small>${LVL[LV][0]} ${LVL[LV][2]} · passe ${sur(b.p)}</small></div><div class="pkr"><span class="pkp">${pr(b.p)}</span><small>cote ${b.est?'estimée':'bookmaker'} <b>${fx(b.cote)}</b></small></div></div>
+ <div class="pkm" style="margin-top:14px"><div><b class="one ${fitL(b.lab)}">${esc(b.lab)}</b><small>${LVL[LV][0]} ${LVL[LV][2]} · mise ${STAKE[LV]} € sur ${MATCH_STAKE} €</small></div><div class="pkr"><span class="pkp">${pr(b.p)}</span><small>cote ${b.est?'estimée':'bookmaker'} <b>${fx(b.cote)}</b></small></div></div>
  <div class="pkos">${others}</div>
- <p class="note" style="margin:10px 0 0">~ = cote estimée (cote juste moins la marge habituelle) : vérifie celle de ton bookmaker. Aucun gain n'est garanti.</p></div>`}
+ <p class="note" style="margin:10px 0 0">Répartition conseillée pour ${MATCH_STAKE} € par match : 12 € prudent, 5 € équilibré, 3 € risqué (la moins perdante sur 2 saisons de tests). ~ = cote estimée (cote juste moins la marge habituelle) : vérifie celle de ton bookmaker. Aucun gain n'est garanti.</p></div>`}
 // ---------- badges de classement (meilleure attaque, pire défense…)
 const BD=[{k:'bp',s:1,e:'⚔️',b:r=>r==1?'Meilleure attaque':`${r}e meilleure attaque`,w:r=>r==1?'Pire attaque':`${r}e pire attaque`},
  {k:'bc',s:-1,e:'🛡️',b:r=>r==1?'Meilleure défense':`${r}e meilleure défense`,w:r=>r==1?'Pire défense':`${r}e pire défense`},
@@ -920,11 +921,11 @@ async function copyLink(m){const url=location.origin+location.pathname+'#match='
 let RC='all';
 const eur=g=>(g>=0?'+':'−')+Math.abs(g).toFixed(2).replace('.',',')+' €';
 const betOf=(e,lv=LV)=>e.paris3?e.paris3[lv]:null;
-const aggR=(L,lv=LV)=>{const B=L.map(e=>betOf(e,lv)).filter(Boolean),b=B.filter(x=>x.ok!=null);return{n:L.length,f:L.filter(e=>e.fav_ok).length,s:L.filter(e=>e.sc_ok).length,p:b.length,w:b.filter(x=>x.ok).length,r:B.length-b.length,g:B.reduce((a,x)=>a+x.gain,0),c:b.length?b.reduce((a,x)=>a+x.cote,0)/b.length:0}};
+const aggR=(L,lv=LV)=>{const B=L.map(e=>betOf(e,lv)).filter(Boolean),b=B.filter(x=>x.ok!=null);return{n:L.length,f:L.filter(e=>e.fav_ok).length,s:L.filter(e=>e.sc_ok).length,p:b.length,w:b.filter(x=>x.ok).length,r:B.length-b.length,g:sg(B.reduce((a,x)=>a+x.gain,0),lv),m:b.length*STAKE[lv],c:b.length?b.reduce((a,x)=>a+x.cote,0)/b.length:0}};
 function resRowR(e){const m={...e,p:{'1':e.p[0],N:e.p[1],'2':e.p[2]}},[h,hc,hl]=side(m,'dom'),[a,ac,al]=side(m,'ext'),mk=ok=>`<span class="${ok?'ok':'ko'}" aria-label="${ok?'gagné':'perdu'}">${ok?'✓':'✗'}</span>`;
  const L=Object.keys(LVL).map(k=>{const b=betOf(e,k);if(!b)return'';
-  const res=e.live?`<b>${b.ok==null?'nul pour l\'instant':b.ok?'gagnant pour l\'instant':'perdant pour l\'instant'}</b>`:`<b class="${b.gain>0?'pos':b.gain<0?'neg':''}">${b.ok==null?'remboursé':eur(b.gain)}</b>`;
-  return `<div class="bres">${e.live?'<span class="nob" aria-label="en cours">⏳</span>':b.ok==null?'<span class="nob" aria-label="remboursé">↩</span>':mk(b.ok)}<span class="b2"><b class="one ${fitL(b.lab)}">${LVL[k][0]} ${esc(b.lab)}</b><small>${LVL[k][1]} · ${pr(b.p)} · cote ${cote(b)} → ${res}</small></span></div>`}).join('');
+  const res=e.live?`<b>${b.ok==null?'nul pour l\'instant':b.ok?'gagnant pour l\'instant':'perdant pour l\'instant'}</b>`:`<b class="${b.gain>0?'pos':b.gain<0?'neg':''}">${b.ok==null?'remboursé':eur(sg(b.gain,k))}</b>`;
+  return `<div class="bres">${e.live?'<span class="nob" aria-label="en cours">⏳</span>':b.ok==null?'<span class="nob" aria-label="remboursé">↩</span>':mk(b.ok)}<span class="b2"><b class="one ${fitL(b.lab)}">${LVL[k][0]} ${esc(b.lab)}</b><small>${STAKE[k]} € · ${pr(b.p)} · cote ${cote(b)} → ${res}</small></span></div>`}).join('');
  return `<div class="mr br" style="${tint(m)}"><div class="vs3"><button class="tm h" data-team="${esc(h)}"><span>${fs(h)}${esc(h)}</span>${crest(h,hc,'',hl)}</button>
  <div class="tc">${clogo(e.comp,16)}<b class="sco">${e.hg} - ${e.ag}</b><small>${e.live?`<span class="lvd"></span>${esc(e.clock)}`:'Terminé'}</small></div><button class="tm a" data-team="${esc(a)}">${crest(a,ac,'',al)}<span>${esc(a)}${fs(a)}</span></button></div>
  ${L||'<div class="bres"><span class="nob">–</span><span>Pas de pari enregistré</span></div>'}</div>`}
@@ -944,7 +945,7 @@ function gradeK(k,h,a){const t=h+a,P={'1':h>a,N:h==a,'2':h<a,'1N':h>=a,N2:h<=a,'
 function liveCands(){const now=parisNow(),have=new Set(((D.resultats||{}).matchs||[]).map(e=>e.id));
  return D.matchs.filter(m=>m.paris3&&ESPN_SLUG[m.comp]&&espnId(m)&&!have.has(m.id)&&`${m.date}T${m.heure||'23:59'}`<=now)}
 async function fetchLive(){if(LIVE_BUSY)return;LIVE_BUSY=true;renderRes();
- const mise=((D.resultats||{}).regle||{}).mise||10;
+ const mise=10;
  try{const C=liveCands(),ev={};
   await Promise.all([...new Set(C.map(m=>ESPN_SLUG[m.comp]+'|'+m.date.replace(/-/g,'')))].map(async k=>{const[sl,d]=k.split('|');
    const r=await fetch(`https://site.api.espn.com/apis/site/v2/sports/soccer/${sl}/scoreboard?dates=${d}`,{cache:'no-store'});if(!r.ok)throw new Error(r.status);
@@ -965,7 +966,7 @@ function liveHTML(){const C=liveCands();if(!C.length&&!LIVE)return '';
  if(LIVE.err)return h+`<p class="note" style="margin:0 0 12px">Impossible de joindre le service des scores pour l'instant. Réessaie dans un moment.</p>${btn}</div>`;
  const R=LIVE.rows,fin=R.filter(e=>!e.live),enc=R.length-fin.length,hm=LIVE.t.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
  if(!R.length)return h+`<p class="note" style="margin:0 0 12px">Aucun match terminé ou en cours pour l'instant (vérifié à ${hm}).</p>${btn}</div>`;
- h+=`<div class="lv3" style="margin:0">${Object.keys(LVL).map(k=>{const x=aggR(fin,k);return `<div><small>${LVL[k][0]} ${LVL[k][1]}</small><b class="${x.g>0?'pos':x.g<0?'neg':''}">${eur(x.g)}</b><small>${x.w}/${x.p} gagnés${x.r?` · ${x.r} remb.`:''}</small></div>`}).join('')}</div>
+ h+=`<div class="lv3" style="margin:0">${Object.keys(LVL).map(k=>{const x=aggR(fin,k);return `<div><small>${LVL[k][0]} ${LVL[k][1]}</small><b class="${x.g>0?'pos':x.g<0?'neg':''}">${eur(x.g)}</b><small>${STAKE[k]} € · ${x.w}/${x.p} gagnés${x.r?` · ${x.r} remb.`:''}</small></div>`}).join('')}</div>
  <p class="note" style="margin:10px 0 12px">${fin.length} terminé${fin.length>1?'s':''}${enc?` · ${enc} en cours (pas encore compté${enc>1?'s':''})`:''} · scores vérifiés à ${hm}. Provisoire : le bilan officiel arrive à la prochaine mise à jour.</p>${btn}</div>`;
  return h+R.map(resRowR).join('')}
 
@@ -977,13 +978,13 @@ function renderRes(){const R=D.resultats,el=$('#resv');if(!R||!R.matchs||!R.matc
  const L=M.filter(e=>RC==='all'||(RC==='fav'?matchFav(e):e.comp===RC)),T=aggR(L),rg=R.regle,dn=d=>d===D.date_ref?"Aujourd'hui":d===addD(D.date_ref,-1)?'Hier':d===addD(D.date_ref,-2)?'Avant-hier':dShort(d);
  const LT=Object.keys(LVL).map(k=>[k,aggR(L,k)]),tot=LT.reduce((a,[,x])=>a+x.g,0);
  let h=liveHTML()+(old?`<p class="note" style="margin:0 0 12px">Pas de match hier ni avant-hier : voici les 2 derniers jours de matchs.</p>`:'')+
- `<div class="blk"><h3>💶 Récap ${days.length>2?'des 3 derniers jours':days.map(dn).reverse().join(' + ').toLowerCase()} <span>${rg.mise} € par pari</span></h3>
- <div class="lv3" style="margin:0">${LT.map(([k,x])=>`<div><small>${LVL[k][0]} ${LVL[k][1]}</small><b class="${x.g>0?'pos':x.g<0?'neg':''}">${eur(x.g)}</b><small>${x.w}/${x.p} gagnés${x.r?` · ${x.r} remb.`:''}</small></div>`).join('')}</div>
- <p class="note" style="margin:10px 0 0">Les 3 niveaux joués ensemble : <b class="${tot>0?'pos':tot<0?'neg':''}">${eur(tot)}</b> pour ${(LT.reduce((a,[,x])=>a+x.p,0)*rg.mise).toLocaleString('fr-FR')} € misés. Chaque match a ses 3 paris : un prudent, un équilibré, un risqué.</p></div>
+ `<div class="blk"><h3>💶 Récap ${days.length>2?'des 3 derniers jours':days.map(dn).reverse().join(' + ').toLowerCase()} <span>${MATCH_STAKE} € par match</span></h3>
+ <div class="lv3" style="margin:0">${LT.map(([k,x])=>`<div><small>${LVL[k][0]} ${LVL[k][1]}</small><b class="${x.g>0?'pos':x.g<0?'neg':''}">${eur(x.g)}</b><small>${STAKE[k]} € · ${x.w}/${x.p} gagnés${x.r?` · ${x.r} remb.`:''}</small></div>`).join('')}</div>
+ <p class="note" style="margin:10px 0 0">Mises par match : 🛡️ 12 € · ⚖️ 5 € · 🔥 3 €. Les 3 ensemble : <b class="${tot>0?'pos':tot<0?'neg':''}">${eur(tot)}</b> pour ${Math.round(LT.reduce((a,[,x])=>a+x.m,0)).toLocaleString('fr-FR')} € misés.</p></div>
  <div class="pills">${['all','fav',...comps].map(c=>`<button class="pill ${c===RC?'on':''}" data-rc="${c}">${c==='all'?'Toutes':c==='fav'?IC.star+'Favoris':clogo(c,18)+esc(COMP[c])}</button>`).join('')}</div>`;
  h+=days.filter(d=>L.some(e=>e.date===d)).map(d=>{const g=L.filter(e=>e.date===d),x=aggR(g),lv=Object.keys(LVL).map(k=>{const y=aggR(g,k);return `<span>${LVL[k][0]} ${y.w}/${y.p} · <b class="${y.g>0?'pos':y.g<0?'neg':''}">${eur(y.g)}</b></span>`}).join('');
   return `<div class="grp"><h2>${esc(dn(d))}</h2><span>${x.n} match${x.n>1?'s':''}</span></div><div class="dlv">${lv}</div>`+g.map(resRowR).join('')}).join('')||'<p class="note">Aucun match pour ce filtre.</p>';
- h+=`<div class="alert" style="display:block;margin-top:14px">🎯 <b style="color:var(--ink)">Les 3 paris 12e Algo</b> (${rg.mise} € chacun) : 🛡️ <b style="color:var(--ink)">Prudent</b>, 68 % ou plus avec une cote d'au moins 1,20 · ⚖️ <b style="color:var(--ink)">Équilibré</b>, cote 1,50 à 2,15 · 🔥 <b style="color:var(--ink)">Risqué</b>, cote 2,30 à 4,50, souvent un combiné. ~ = cote estimée. Aucun gain n'est garanti.</div>`;
+ h+=`<div class="alert" style="display:block;margin-top:14px">🎯 <b style="color:var(--ink)">Les 3 paris 12e Algo</b> (${MATCH_STAKE} € par match : 12 € prudent, 5 € équilibré, 3 € risqué) : 🛡️ <b style="color:var(--ink)">Prudent</b>, 68 % ou plus avec une cote d'au moins 1,20 · ⚖️ <b style="color:var(--ink)">Équilibré</b>, cote 1,50 à 2,15 · 🔥 <b style="color:var(--ink)">Risqué</b>, cote 2,30 à 4,50, souvent un combiné. ~ = cote estimée. Cette répartition est la moins perdante sur 2 saisons de tests (environ −5,5 % de la mise) : aucun gain n'est garanti.</div>`;
  el.innerHTML=h}
 
 // ---------- top paris
