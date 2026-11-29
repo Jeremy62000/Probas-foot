@@ -296,6 +296,13 @@ select{font:600 15px Inter,sans-serif;height:48px;padding:0 14px;border-radius:1
 .gch i{display:block;width:70%;border-radius:4px}.gch i.pos{background:var(--win)}.gch i.neg{background:var(--lose)}.gch small{font-size:10.5px;color:var(--mute);margin-top:3px}
 .nob{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--c3);color:var(--mute);font-size:12px;font-weight:800}
 .bx b.pos{color:var(--win)}.bx b.neg{color:var(--lose)}
+.dots.sm{gap:3px;justify-content:center}.dots.sm span{width:21px;height:21px;font-size:10px;border-width:1.5px}
+.rk{font-size:11.5px;font-weight:600;color:var(--mute);white-space:nowrap}.rk sup{font-size:8px}
+.bdg2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}.bdg2>div{display:flex;flex-direction:column;align-items:center;gap:5px}
+.bdg{font-size:11.5px;font-weight:600;padding:4px 9px;border-radius:999px;text-align:center;line-height:1.25}
+.bdg.bg{background:color-mix(in srgb,var(--win) 16%,var(--c2));color:var(--ink)}.bdg.bb{background:color-mix(in srgb,var(--lose) 16%,var(--c2));color:var(--ink)}.bdg.bn{background:var(--c2);color:var(--ink)}
+.pk{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--acc) 60%,transparent)}.pkm{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.pkm b{display:block;font-size:17px}.pkm small{font-size:12.5px;color:var(--mute)}.pkp{font-size:30px;font-weight:800;letter-spacing:-.02em;color:var(--accTx);white-space:nowrap}
 /* chargement */
 .sk{border-radius:20px;background:linear-gradient(90deg,var(--c1) 0%,var(--c2) 50%,var(--c1) 100%);background-size:200% 100%;animation:shim 1.3s linear infinite;margin-bottom:8px}
 @keyframes shim{to{background-position:-200% 0}}
@@ -523,11 +530,11 @@ function renderDays(){const days=[...new Set(D.matchs.map(m=>m.date))].sort();
   return `<button class="dp ${d===DAY?'on':''}" data-day="${d}" aria-label="${esc(dShort(d))}"><small>${r}</small><b>${t.getDate()}</b></button>`}).join('')+`<button class="dp ${DAY==='all'?'on':''}" data-day="all"><small>Tous</small><b>${D.matchs.length}</b></button>`;
  $('#mTitle').innerHTML=DAY==='all'?'Les matchs <b>à venir</b>':DAY===D.date_ref?"Les matchs <b>d'aujourd'hui</b>":DAY===addD(D.date_ref,1)?'Les matchs <b>de demain</b>':`Les matchs <b>du ${esc(dShort(DAY))}</b>`;
  const on=$('#days .dp.on');if(on)on.scrollIntoView({block:'nearest',inline:'nearest'})}
-function row(m,showComp){const[h,hc,hl]=side(m,'dom'),[a,ac,al]=side(m,'ext'),[sk,sv]=safest(m.p),q=QL[m.qualite];
+function row(m,showComp){const[h,hc,hl]=side(m,'dom'),[a,ac,al]=side(m,'ext'),pk=pick12(m),sk=pk.k,sv=pk.p,q=QL[m.qualite];
  return `<button class="mr ${m.id===sel?'sel':''}" data-id="${esc(m.id)}" style="${tint(m)}"><div class="vs3"><div class="tm h"><span>${fs(h)}${esc(h)}</span>${crest(h,hc,'',hl)}</div>
  <div class="tc">${showComp?clogo(m.comp,16):''}<b>${esc(m.heure||'–')}</b><small>${esc(m.heure?dDM(m.date):'heure à venir')}</small></div><div class="tm a">${crest(a,ac,'',al)}<span>${esc(a)}${fs(a)}</span></div></div>
  ${pb3(m.p)}
- <div class="say1"><span>${q?`<i class="qd ${q[1]}" title="${q[0]}"></i> `:''}🎯 <b>${esc(LAB[sk](m))}</b> <span class="nw">${pr(sv)}</span></span></div></button>`}
+ <div class="say1"><span>${q?`<i class="qd ${q[1]}" title="${q[0]}"></i> `:''}🎯 Pari 12e Algo : <b>${esc(LAB[sk](m))}</b> <span class="nw">${tier(sv)[0]} ${pr(sv)}</span></span></div></button>`}
 function renderList(){renderDays();$('#comps').innerHTML=pillsHTML(COMPF,'data-comp');{const o=$('#comps .pill.on');if(o)o.scrollIntoView({block:'nearest',inline:'nearest'})}
  $$('#sortSeg button').forEach(b=>b.classList.toggle('on',b.dataset.sort===SORT));
  const L=dayList();renderBento(L);
@@ -543,11 +550,11 @@ function renderList(){renderDays();$('#comps').innerHTML=pillsHTML(COMPF,'data-c
 function eloOf(m,s){if(m['elo_'+s])return m.comp==='NAT'?m['elo_'+s]-250:m['elo_'+s];const E=D.europe&&D.europe.elo;return E&&E[m[s]]||null}
 function pickBig(L){const pool=L.length?L:D.matchs.filter(m=>m.date<=addD(D.date_ref,3));if(!pool.length)return null;
  let best=null,bs=-1;for(const m of pool){const a=eloOf(m,'dom'),b=eloOf(m,'ext');const s=a&&b?Math.min(a,b)+Math.max(a,b)*.25:Math.max(m.p['1'],m.p['2'])*100;if(s>bs){bs=s;best=m}}return best}
-function featHTML(m){const[h,hc,hl]=side(m,'dom'),[a,ac,al]=side(m,'ext'),p=m.p,k1=p['1']>=p['2'],[sk,sv]=safest(p);
+function featHTML(m){const[h,hc,hl]=side(m,'dom'),[a,ac,al]=side(m,'ext'),p=m.p,k1=p['1']>=p['2'],pk=pick12(m),sk=pk.k,sv=pk.p;
  return `<button class="feat rel" data-id="${esc(m.id)}" style="${tint(m)}">${wmark(m)}<div class="meta"><span><b>Le gros match</b> · ${esc(compName(m))}</span><span>${esc(relDay(m.date))}</span></div>
  <div class="vs3"><div class="side">${crest(h,hc,'l',hl)}${esc(h)}<small>Domicile</small></div><div class="mid"><b>${esc(m.heure||dDM(m.date))}</b><small>${m.heure?'Coup d\'envoi':'Horaire à venir'}</small></div><div class="side">${crest(a,ac,'l',al)}${esc(a)}<small>Extérieur</small></div></div>
  <div class="tiles"><div class="tile ${k1?'hi':''}"><small>${esc(h)} gagne</small>${cu(p['1'])}</div><div class="tile"><small>Match nul</small>${cu(p.N)}</div><div class="tile ${k1?'':'hi'}"><small>${esc(a)} gagne</small>${cu(p['2'])}</div></div>
- <div class="say">Le plus probable : ${esc(LAB[sk](m))} · ${pr(sv)}</div></button>`}
+ <div class="say">🎯 Pari 12e Algo : ${esc(LAB[sk](m))} · ${pr(sv)}</div></button>`}
 function renderBento(L){const big=pickBig(L);if(!big){$('#bento').innerHTML='';return}
  const cand=L.length?L:D.matchs.filter(m=>m.date<=addD(D.date_ref,3));
  const top=cand.map(m=>{const[k,v]=safest(m.p);return{m,k,v}}).sort((a,b)=>b.v-a.v).slice(0,3);
@@ -580,12 +587,45 @@ function bRow(b){const m={...b,p:{'1':b.p1,N:b.pN,'2':b.p2}},[h,hc,hl]=side(m,'d
  <div class="bres">${mark(b.fav_ok)}<span>Favori : <b>${esc(fl)}</b> ${pr(fp)}</span></div>
  <div class="bres">${mark(b.pari_ok)}<span>Pari le plus sûr : <b>${esc(LAB[b.pari](m))}</b> ${pr(b.pari_p)}</span></div></div>`}
 
+// ---------- le pari 12e Algo (même règle que historique.py)
+function pick12(m){const p=m.p,c=m.cotes||{},odd=k=>{const r=c[ODDS[k]];return r&&r>1?[r,false]:[.95/p[k],true]};
+ const G=[];if(p['1']>=.6)G.push([['1'],'Victoire à domicile annoncée à 60 % ou plus : le type de pari qui a le mieux tenu sur nos 2 saisons de tests.']);
+ if(p.o25>=.75)G.push([['o25'],'+2,5 buts annoncés à 75 % ou plus : bon bilan sur nos tests.']);
+ G.push([SAFE.filter(k=>p[k]>.75).sort((a,b)=>p[b]-p[a]),'Le pari simple le plus sûr de ce match (plus de 75 %).']);
+ G.push([SAFE.slice().sort((a,b)=>p[b]-p[a]),'Pas de pari très sûr sur ce match : voici le plus probable.']);
+ for(const [ks,why] of G)for(const k of ks){const [o,est]=odd(k);if(o>=1.1)return{k,p:p[k],cote:o,est,why}}
+ const k=safest(p)[0];return{k,p:p[k],cote:1/p[k],est:true,why:''}}
+function pickHTML(m){const b=pick12(m),t=tier(b.p),G=D.resultats&&D.resultats.global,real=!b.est;
+ return `<div class="blk pk"><h3>🎯 Le pari 12e Algo <span>1 pari par match</span></h3>
+ <div class="pkm"><div><b>${esc(LAB[b.k](m))}</b><small>${t[0]?t[0]+' ':''}passe ${sur(b.p)} · cote juste ${fx(1/b.p)}${real?` · cote proposée ${fx(b.cote)}`:''}</small></div><span class="pkp">${pr(b.p)}</span></div>
+ <p class="note" style="margin:8px 0 0">${esc(b.why)}${G&&G.paris?` Bilan de nos paris suivis : <b>${G.gagnes} gagnés sur ${G.paris}</b> (${pc(G.gagnes/G.paris)}), voir l'onglet Résultats.`:''} Aucun gain n'est garanti.</p></div>`}
+// ---------- badges de classement (meilleure attaque, pire défense…)
+const BD=[{k:'bp',s:1,e:'⚔️',b:r=>r==1?'Meilleure attaque':`${r}e meilleure attaque`,w:r=>r==1?'Pire attaque':`${r}e pire attaque`},
+ {k:'bc',s:-1,e:'🛡️',b:r=>r==1?'Meilleure défense':`${r}e meilleure défense`,w:r=>r==1?'Pire défense':`${r}e pire défense`},
+ {k:'cadres',s:1,e:'🎯',b:r=>r==1?'Le plus de tirs cadrés':r==2?'2e en tirs cadrés':null,w:r=>r==1?'Le moins de tirs cadrés':null},
+ {k:'cadres_c',s:-1,e:'🧱',b:r=>r==1?'Concède le moins de tirs cadrés':null,w:r=>r==1?'Concède le plus de tirs cadrés':null},
+ {k:'poss',s:1,e:'🎮',b:r=>r==1?'Le plus de possession':r==2?'2e en possession':null,w:r=>r==1?'Le moins de possession':null,nw:1},
+ {k:'cs',s:1,e:'🧤',b:r=>r==1?'Le plus de clean sheets':null,w:()=>null},
+ {k:'corners',s:1,e:'🚩',b:r=>r==1?'Le plus de corners':null,w:()=>null,nb:1},
+ {k:'o25',s:1,e:'🔥',b:r=>r==1?'Matchs les plus ouverts':null,w:r=>r==1?'Matchs les plus fermés':null,nb:1,nw:1},
+ {k:'jaunes',s:-1,e:'🟨',b:r=>r==1?'Le moins de cartons':null,w:r=>r==1?'Le plus de cartons':null}];
+function badgesOf(name){const S=statsOf(name);if(!S||!S.s.j)return[];const out=[];
+ for(const d of BD){if(S.s[d.k]==null)continue;const v=Object.entries(S.L.equipes).map(([n,c])=>[n,c.stats&&c.stats[d.k]]).filter(x=>x[1]!=null);
+  v.sort((a,b)=>d.s<0?a[1]-b[1]:b[1]-a[1]);const i=v.findIndex(x=>x[0]===name),r=i+1,rw=v.length-i;
+  if(r<=3){const l=d.b(r);if(l)out.push([r,`${d.e} ${l}`,d.nb?'bn':'bg'])}else if(rw<=3){const l=d.w(rw);if(l)out.push([rw,`${d.e} ${l}`,d.nw?'bn':'bb'])}}
+ const se=S.L.equipes[name].series||{};
+ if(se.victoires>=3)out.push([1,`🔥 ${se.victoires} victoires de suite`,'bg']);else if(se.defaites>=3)out.push([1,`🧊 ${se.defaites} défaites de suite`,'bb']);
+ if(se.invaincu>=5&&!(se.victoires>=3))out.push([2,`🛡️ Invaincu depuis ${se.invaincu} matchs`,'bg']);
+ return out.sort((a,b)=>a[0]-b[0]).slice(0,5)}
+function rankTxt(name){const S=statsOf(name);if(!S)return'';const r=nowTable(S.L).findIndex(x=>x.equipe===name)+1;return r?`<span class="rk">📍 ${r}<sup>e</sup> · ${esc(S.L.nom)}</span>`:''}
+
 // ---------- fiche match
-function scoreCard(m,closable,src){const[h,hc,hl]=side(m,'dom'),[a,ac,al]=side(m,'ext'),q=QL[m.qualite];
+function scoreCard(m,closable,src){const[h,hc,hl]=side(m,'dom'),[a,ac,al]=side(m,'ext'),q=QL[m.qualite],c=m.ctx,fd=f=>f&&f.length?`<span class="dots sm">${f.map(x=>{const r=x.res||x;return `<span class="d${r}">${r}</span>`}).join('')}</span>`:'',bh=badgesOf(h),ba=badgesOf(a),bl=L=>L.map(b=>`<span class="bdg ${b[2]}">${esc(b[1])}</span>`).join('');
  const nm=(n)=>`<button class="tn" data-team="${esc(n)}">${esc(n)}</button>`;
  return `<div class="sc rel">${wmark(m)}<div class="top"><span>${closable?`<button class="circ sheet-x" data-close aria-label="Retour">${IC.back}</button>`:''}</span>
  <p>${esc(compName(m)||'')}${m.date?' · '+esc(dShort(m.date)):''}</p><span class="act"><button class="circ" data-story="${src}" aria-label="Créer une image à partager">${IC.share}</button>${src==='det'?`<button class="circ" data-link aria-label="Copier le lien du match">${IC.link}</button>`:''}</span></div>
- <div class="vs3"><div class="side">${crest(h,hc,'xl',hl)}${nm(h)}<small>Domicile ${favB(h)}</small></div><div class="mid"><b>${esc(m.heure||(m.date?dDM(m.date):'vs'))}</b><small>${m.heure?'Coup d\'envoi':m.date?'Horaire à venir':(m.neutre?'Terrain neutre':'')}</small></div><div class="side">${crest(a,ac,'xl',al)}${nm(a)}<small>Extérieur ${favB(a)}</small></div></div>
+ <div class="vs3"><div class="side">${crest(h,hc,'xl',hl)}${nm(h)}<small>Domicile ${favB(h)}</small>${fd(c&&c.dom.forme)}${rankTxt(h)}</div><div class="mid"><b>${esc(m.heure||(m.date?dDM(m.date):'vs'))}</b><small>${m.heure?'Coup d\'envoi':m.date?'Horaire à venir':(m.neutre?'Terrain neutre':'')}</small></div><div class="side">${crest(a,ac,'xl',al)}${nm(a)}<small>Extérieur ${favB(a)}</small>${fd(c&&c.ext.forme)}${rankTxt(a)}</div></div>
+ ${bh.length||ba.length?`<div class="bdg2"><div>${bl(bh)}</div><div>${bl(ba)}</div></div>`:''}
  ${q?`<div class="badges"><span class="qb ${q[1]}">${q[0]} ${qm('qualite')}</span></div>`:''}</div>`}
 function mkRow(m,k){const v=m.p[k],o=m.cotes&&m.cotes[ODDS[k]],e=o?v*o-1:null;
  return `<div class="mk"><div class="r"><span class="ml">${icOf(k)}<span>${esc(LAB[k](m))}</span></span><b>${pr(v)}</b></div><div class="pbar"><i style="width:${v*100}%"></i></div>
@@ -598,7 +638,7 @@ function calcRun(blk){const m=blk.dataset.src==='sim'?SIM:CUR;if(!m)return;const
  blk.querySelector('[data-cj]').textContent=fx(1/p);const out=blk.querySelector('[data-cout]');
  if(!(o>1)){out.innerHTML='<p class="note" style="margin:8px 0 0">Entre la cote proposée par ton bookmaker.</p>';return}
  const e=p*o-1;out.innerHTML=`<div class="verdict ${e>0?'up':'down'}"><b>${e>0?'Au-dessus de la cote juste':'En dessous de la cote juste'}</b><span>${e>0?`Si nos probabilités sont justes, ce pari rapporterait environ ${pc(e,1)} par euro misé sur la durée.`:`Sur la durée, tu perdrais environ ${pc(-e,1)} par euro misé.`}</span></div>
- <p class="note" style="margin:8px 0 0">Le pari passe ${sur(p)}. Attention : les cotes des bookmakers sont souvent plus justes que le modèle (voir Fiabilité).</p>`}
+ <p class="note" style="margin:8px 0 0">Le pari passe ${sur(p)}. ⚠️ Sur nos tests, jouer ces écarts de cote a plutôt fait perdre : le bookmaker voit souvent plus juste que le modèle (voir Fiabilité).</p>`}
 // ---------- tous les paris, classés comme chez les bookmakers français
 function lgam(x){const c=[0.99999999999980993,676.5203681218851,-1259.1392167224028,771.32342877765313,-176.61502916214059,12.507343278686905,-0.13857109526572012,9.9843695780195716e-6,1.5056327351493116e-7];
  if(x<0.5)return Math.log(Math.PI/Math.sin(Math.PI*x))-lgam(1-x);x-=1;let a=c[0];const t=x+7.5;for(let i=1;i<9;i++)a+=c[i]/(x+i);return 0.5*Math.log(2*Math.PI)+(x+0.5)*Math.log(t)-t+Math.log(a)}
@@ -646,6 +686,7 @@ const FE=[[/victoire|gagné/i,'🔥'],[/défaite|perdu/i,'🧊'],[/invaincu/i,'�
 const femo=f=>(FE.find(x=>x[0].test(f))||[0,'📌'])[1];
 function detailHTML(m,closable,src='det'){const p=m.p,k1=p['1']>=p['2'],c=m.ctx;
  let h=scoreCard(m,closable,src);
+ h+=pickHTML(m);
  h+=`<div class="blk brief"><h3>📝 En bref</h3>${brief(m)}${c&&c.faits&&c.faits.length?`<div class="facts">${c.faits.map(f=>`<div><span class="fe">${femo(f)}</span>${esc(f)}</div>`).join('')}</div>`:''}</div>`;
  h+=`<div class="blk"><h3>🏆 Qui gagne ?</h3><div class="ti3"><div class="tile ${k1?'hi':''}"><small>${esc(m.dom)}</small>${cu(p['1'])}</div><div class="tile"><small>Nul</small>${cu(p.N)}</div><div class="tile ${k1?'':'hi'}"><small>${esc(m.ext)}</small>${cu(p['2'])}</div></div>${pb3(p)}</div>`;
  const keys=MK.map(x=>x[0]).filter(k=>!['1','N','2'].includes(k)).sort((a,b)=>p[b]-p[a]);
@@ -803,8 +844,8 @@ async function story(m){const W=1080,H=1920,c=document.createElement('canvas');c
   x.fillStyle=hi?'#111214':MU;x.textAlign='left';const s=fit(l,250,600,30);x.font=F(600,s);x.fillText(l,X+24,Y+50);
   x.fillStyle=hi?'#111214':INK;x.font=F(800,92);x.textAlign='right';x.fillText(pr(v),X+272,Y+168)});
  let bx=80;const bw=920-6;[[p['1'],ACC],[p.N,'#4a4c53'],[p['2'],'#e6e7ea']].forEach(([v,col])=>{x.fillStyle=col;x.beginPath();x.roundRect(bx,1268,Math.max(8,bw*v),16,8);x.fill();bx+=bw*v+3});
- const[sk,sv]=safest(p);x.fillStyle='#1a1b1e';x.beginPath();x.roundRect(80,1340,920,280,40);x.fill();
- x.textAlign='left';x.fillStyle=MU;x.font=F(600,32);x.fillText('Le pari le plus probable',124,1400);
+ const pk=pick12(m),sk=pk.k,sv=pk.p;x.fillStyle='#1a1b1e';x.beginPath();x.roundRect(80,1340,920,280,40);x.fill();
+ x.textAlign='left';x.fillStyle=MU;x.font=F(600,32);x.fillText('Le pari 12e Algo',124,1400);
  x.fillStyle=INK;x.font=F(800,50);wrap(LAB[sk](m),560).slice(0,2).forEach((l,i)=>x.fillText(l,124,1480+i*62));
  x.textAlign='right';x.fillStyle=ACC;x.font=F(800,110);x.fillText(pr(sv),956,1470);x.fillStyle=MU;x.font=F(500,30);x.fillText('cote juste '+fx(1/sv),956,1560);
  x.textAlign='center';x.fillStyle=INK;x.font=F(600,38);const s0=p.scores[0];x.fillText(`Score le plus probable ${s0[0]}-${s0[1]} · ${fx(m.lh+m.la,1)} buts attendus`,540,1700);
@@ -840,11 +881,11 @@ function renderRes(){const R=D.resultats,el=$('#resv');if(!R||!R.matchs||!R.matc
  const ds=[...new Set(L.map(e=>e.date))],days=[...Array(R.jours+1)].map((_,i)=>addD(D.date_ref,-i)).reverse();
  const dg=Object.fromEntries(days.map(d=>[d,aggR(L.filter(e=>e.date===d))])),mx=Math.max(10,...days.map(d=>Math.abs(dg[d].g)));
  let h=`<div class="pills">${['all','fav',...comps].map(c=>`<button class="pill ${c===RC?'on':''}" data-rc="${c}">${c==='all'?'Toutes':c==='fav'?IC.star+'Favoris':clogo(c,18)+esc(COMP[c])}</button>`).join('')}</div>
- <div class="bento"><div class="bx big"><small>💶 Gain sur ${R.jours} jours · ${T.p} paris de ${rg.mise} € · ${T.w} gagnés</small><b class="${T.g>=0?'pos':'neg'}">${eur(T.g)}</b></div>
+ <div class="bento"><div class="bx big"><small>💶 Pari 12e Algo sur ${R.jours} jours · ${T.p} paris de ${rg.mise} € · ${T.w} gagnés</small><b class="${T.g>=0?'pos':'neg'}">${eur(T.g)}</b></div>
  <div class="bx"><small>🏆 Bon 1N2 · ${T.f}/${T.n}</small><b>${T.n?pc(T.f/T.n):'–'}</b></div><div class="bx"><small>🔮 Scores exacts trouvés</small><b>${T.s}/${T.n}</b></div></div>
  <div class="blk"><h3>📊 Gain jour par jour <span>10 € par pari</span></h3><div class="gch">${days.map(d=>{const x=dg[d],hh=Math.round(Math.abs(x.g)/mx*46);
   return `<div title="${esc(dShort(d))} : ${eur(x.g)}"><span class="gu">${x.g>0?`<i class="pos" style="height:${hh}px"></i>`:''}</span><span class="gd">${x.g<0?`<i class="neg" style="height:${hh}px"></i>`:''}</span><small>${new Date(d+'T12:00').getDate()}</small></div>`}).join('')}</div></div>
- <div class="alert" style="display:block">🎯 <b style="color:var(--ink)">Pari du match</b> : le pari le plus probable s'il passe à plus de ${Math.round(rg.p_min*100)} % et si sa cote est d'au moins ${fx(rg.cote_min)}, ${rg.mise} € à chaque fois. Cote du bookmaker juste avant le match quand on l'a, sinon cote juste moins ${Math.round(rg.marge*100)} % de marge (*).</div>`;
+ <div class="alert" style="display:block">🎯 <b style="color:var(--ink)">Pari 12e Algo</b> (un par match, ${rg.mise} €) : victoire à domicile si elle est annoncée à 60 %+, sinon +2,5 buts si annoncés à 75 %+, sinon le pari le plus sûr au-dessus de 75 %, sinon le plus probable. Cote d'au moins ${fx(rg.cote_min)}. Cote du bookmaker juste avant le match quand on l'a, sinon cote juste moins ${Math.round(rg.marge*100)} % de marge (*). Les matchs reconstitués gardent l'ancienne règle.</div>`;
  if(G&&G.n)h+=`<div class="blk"><h3>📦 Depuis le début <span>tout est gardé</span></h3><div class="rec" style="margin:0"><div>Matchs analysés<b>${G.n}</b>depuis le ${esc(dShort(G.debut))}</div><div>Bon 1N2<b>${pc(G.fav_ok/G.n)}</b>${G.fav_ok}/${G.n} · scores exacts ${G.sc_ok}</div>
   <div>Paris joués<b>${G.paris}</b>${G.gagnes} gagnés (${G.paris?pc(G.gagnes/G.paris):'–'})</div><div>Gain total<b class="${G.gain>=0?'pos':'neg'}">${eur(G.gain)}</b>sur ${G.mise.toLocaleString('fr-FR')} € misés</div></div></div>`;
  h+=ds.map(d=>{const g=L.filter(e=>e.date===d),x=aggR(g);return `<div class="grp"><h2>${esc(relDay(d))}</h2><span>🏆 ${x.f}/${x.n} · 💶 <b class="${x.g>=0?'pos':'neg'}">${eur(x.g)}</b></span></div>`+g.map(resRowR).join('')}).join('')||'<p class="note">Aucun match pour ce filtre.</p>';
@@ -920,7 +961,7 @@ function fiabHTML(F,key){if(!F)return '<p class="note">Pas encore de vérificati
   <p>Si tu avais misé <b>10 €</b> sur chacun des <b>${b.n_cotes.toLocaleString('fr-FR')} paris</b> annoncés à ${Math.round(b.seuil*100)} %+ (à la cote du bookmaker juste avant le match) :</p>
   <div class="mres ${res>=0?'pos':'neg'}">${res>=0?'+':'−'}${Math.round(Math.abs(res)).toLocaleString('fr-FR')} €<small>sur ${mise.toLocaleString('fr-FR')} € misés (${res>=0?'+':''}${pc(b.roi,1)})</small></div>
   ${g.map(x=>`<div class="lst" style="grid-template-columns:1fr auto auto"><span>Paris à ${Math.round(x.seuil*100)} %+ (${x.n_cotes.toLocaleString('fr-FR')})</span><span class="note">cote moy. ${fx(x.cote_moy)}</span><b class="${x.roi>=0?'pos':'neg'}">${x.roi>=0?'+':''}${pc(x.roi,1)}</b></div>`).join('')}
-  <p class="note" style="margin:10px 0 0">💡 Pourquoi on perd même quand les chiffres sont justes ? Le bookmaker garde une marge sur chaque cote. Pour gagner sur la durée, il faut une cote <b>au-dessus de la cote juste</b> : utilise le calculateur 🧮 dans chaque fiche de match.</p></div>`}
+  <p class="note" style="margin:10px 0 0">💡 Pourquoi on perd même quand les chiffres sont justes ? Le bookmaker garde une marge sur chaque cote. Et parier dès qu'une cote dépasse la cote juste du modèle a fait <b>perdre 11 %</b> sur nos tests : quand le modèle et le bookmaker ne sont pas d'accord, c'est souvent le bookmaker qui a raison.</p></div>`}
  else h+=`<div class="blk money"><h3>💶 Et côté argent ?</h3><p class="note" style="margin:0">Pas assez de cotes de bookmakers enregistrées pour ces matchs : le gain n'est pas calculé.</p></div>`;
  if(P)h+=`<p class="note">🗓️ Matchs vérifiés du ${dd(P.debut)} au ${dd(P.fin)}. Mise à jour automatique deux fois par jour (vers 5h30 et 13h30).</p>`;
  return h}

@@ -6,10 +6,8 @@
   2. les matchs terminés reçoivent leur score réel ;
   3. le site reçoit les 14 derniers jours en détail + un bilan global de toute l'archive.
 
-Règle du « pari du match » (un seul par match, mise fixe 10 €) :
-  le pari le plus probable parmi les paris simples, s'il passe à plus de 75 %
-  et si sa cote est d'au moins 1,10. Cote du bookmaker quand on l'a (1N2, ±2,5 buts),
-  sinon cote juste moins 5 % de marge (cote estimée).
+Le « pari 12e Algo » (un par match, mise fixe 10 €) : voir choose_bet.
+Cote du bookmaker quand on l'a (1N2, ±2,5 buts), sinon cote juste moins 5 % de marge (cote estimée).
 """
 import json
 import logging
@@ -45,18 +43,29 @@ def save(h):
 
 
 def choose_bet(p, cotes):
-    best = None
-    for k in SAFE:
-        pk = p.get(k)
-        if pk is None or pk <= P_MIN:
-            continue
+    """Le « pari 12e Algo » : toujours un pari par match, choisi selon ce qui a le mieux tenu
+    sur les 2 saisons testées (voir analyse.py) :
+      1. victoire à domicile si le modèle l'annonce à 60 % ou plus ;
+      2. sinon +2,5 buts si annoncé à 75 % ou plus ;
+      3. sinon le pari simple le plus probable au-dessus de 75 % ;
+      4. sinon le pari simple le plus probable (moins sûr, signalé comme tel).
+    Cote d'au moins 1,10 dans tous les cas."""
+    def odd(k):
         real = (cotes or {}).get(ODDS.get(k, ""))
-        cote, est = (round(float(real), 2), False) if real and real > 1 else (round(MARGE / pk, 2), True)
-        if cote < COTE_MIN:
-            continue
-        if best is None or pk > best["p"]:
-            best = {"k": k, "p": round(pk, 4), "cote": cote, "est": est}
-    return best
+        return (round(float(real), 2), False) if real and real > 1 else (round(MARGE / p[k], 2), True)
+    groups = []
+    if p.get("1", 0) >= 0.60:
+        groups.append(["1"])
+    if p.get("o25", 0) >= 0.75:
+        groups.append(["o25"])
+    groups.append(sorted((k for k in SAFE if p.get(k, 0) > P_MIN), key=lambda k: -p[k]))
+    groups.append(sorted((k for k in SAFE if k in p), key=lambda k: -p[k]))
+    for g in groups:
+        for k in g:
+            c, est = odd(k)
+            if c >= COTE_MIN:
+                return {"k": k, "p": round(p[k], 4), "cote": c, "est": est}
+    return None
 
 
 def _entry(m, src):
