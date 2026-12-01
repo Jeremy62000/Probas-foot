@@ -160,7 +160,7 @@ for kind in ("cl", "max"):
 
 # ---------- S0 : 5 € sur le nul de TOUS les matchs de Premier League, saison par saison
 import sources  # noqa: E402
-for code in ("2324", "2425", "2526"):
+for code in ("2122", "2223", "2324", "2425", "2526", "2627"):
     try:
         raw = sources._read_csv(sources._get(f"https://www.football-data.co.uk/mmz4281/{code}/E0.csv", None))
         res = {"saison": code, "matchs": int(len(raw)), "nuls": int((raw.FTR == "D").sum())}
