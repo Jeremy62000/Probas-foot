@@ -181,6 +181,64 @@ for code in ("2122", "2223", "2324", "2425", "2526", "2627"):
     except Exception as ex:
         print("¥" + json.dumps({"saison": code, "erreur": str(ex)}))
 
+
+# ---------- S0b : un même pari sur CHAQUE match, 5 championnats x 5 saisons (cotes moyennes de clôture)
+rows = []
+for div in ("E0", "SP1", "I1", "D1", "F1"):
+    for code in ("2122", "2223", "2324", "2425", "2526"):
+        try:
+            raw = sources._read_csv(sources._get(f"https://www.football-data.co.uk/mmz4281/{code}/{div}.csv", None))
+        except Exception:
+            continue
+        f = lambda *c: pd.to_numeric(raw[[x for x in c if x in raw][0]], errors="coerce") if any(x in raw for x in c) else pd.Series(np.nan, index=raw.index)
+        oh, od, oa = f("AvgCH", "AvgH"), f("AvgCD", "AvgD"), f("AvgCA", "AvgA")
+        mh, md, ma = f("MaxCH", "MaxH"), f("MaxCD", "MaxD"), f("MaxCA", "MaxA")
+        oo, ou, mo, mu = f("AvgC>2.5", "Avg>2.5"), f("AvgC<2.5", "Avg<2.5"), f("MaxC>2.5", "Max>2.5"), f("MaxC<2.5", "Max<2.5")
+        hg, ag = pd.to_numeric(raw.FTHG, errors="coerce"), pd.to_numeric(raw.FTAG, errors="coerce")
+        for i in range(len(raw)):
+            rows.append({"div": div, "s": code, "h": hg[i] > ag[i], "d": hg[i] == ag[i], "a": hg[i] < ag[i], "o": hg[i] + ag[i] > 2.5,
+                         "oh": oh[i], "od": od[i], "oa": oa[i], "oo": oo[i], "ou": ou[i],
+                         "mh": mh[i], "md": md[i], "ma": ma[i], "mo": mo[i], "mu": mu[i]})
+X = pd.DataFrame(rows).dropna(subset=["oh", "od", "oa"])
+fav = np.where(X.oh <= X.oa, "h", "a")
+STR = {"Victoire domicile": ("h", "oh", "mh"), "Match nul": ("d", "od", "md"), "Victoire extérieur": ("a", "oa", "ma"),
+       "Plus de 2,5 buts": ("o", "oo", "mo"), "Moins de 2,5 buts": ("!o", "ou", "mu")}
+def ret(win, odds):
+    return np.where(win, odds - 1, -1.0)
+res = {}
+for name, (w, o, m) in STR.items():
+    win = ~X["o"] if w == "!o" else X[w]
+    for kind, col in (("moy", o), ("max", m)):
+        r = ret(win, X[col]); ok = ~np.isnan(X[col].values)
+        res[(name, kind)] = (r, ok)
+wf = np.where(fav == "h", X.h, X.a); wo = np.where(fav == "h", X.a, X.h)
+res[("Favori du bookmaker", "moy")] = (ret(wf, np.where(fav == "h", X.oh, X.oa)), np.ones(len(X), bool))
+res[("Outsider du bookmaker", "moy")] = (ret(wo, np.where(fav == "h", X.oa, X.oh)), np.ones(len(X), bool))
+res[("Favori du bookmaker", "max")] = (ret(wf, np.where(fav == "h", X.mh, X.ma)), ~np.isnan(np.where(fav == "h", X.mh, X.ma)))
+for (name, kind), (r, ok) in res.items():
+    out = {"pari": name, "cote": kind, "n": int(ok.sum()), "roi": round(float(r[ok].mean()), 4), "gain_5e": round(float(5 * r[ok].sum()), 0)}
+    out["par_saison"] = {c: round(float(r[ok & (X.s.values == c)].mean()), 4) for c in ("2122", "2223", "2324", "2425", "2526")}
+    out["par_ligue"] = {d: round(float(r[ok & (X["div"].values == d)].mean()), 4) for d in ("E0", "SP1", "I1", "D1", "F1")}
+    print("¢" + json.dumps(out, ensure_ascii=False, default=float))
+# meilleure combinaison ligue x pari, stable sur 5 saisons
+for (name, kind), (r, ok) in res.items():
+    for d in ("E0", "SP1", "I1", "D1", "F1"):
+        mk_ = ok & (X["div"].values == d)
+        ps = [float(r[mk_ & (X.s.values == c)].mean()) for c in ("2122", "2223", "2324", "2425", "2526")]
+        print("¢" + json.dumps({"combo": f"{name} · {d}", "cote": kind, "n": int(mk_.sum()), "roi": round(float(r[mk_].mean()), 4),
+                                "saisons_positives": int(sum(p > 0 for p in ps)), "par_saison": [round(p, 3) for p in ps]}, ensure_ascii=False))
+# règles du modèle sur chaque match (backtest, 2 saisons)
+for nm, pick in (("Le plus probable selon le modèle (1N2)", lambda i: max(("1", "N", "2"), key=lambda k: df.at[i, "p_" + k])),
+                 ("Le plus probable selon le modèle (+/-2,5 buts)", lambda i: max(("o25", "u25"), key=lambda k: df.at[i, "p_" + k]))):
+    for kind in ("cl", "max"):
+        r = []
+        for i in range(N):
+            k = pick(i); o = df.at[i, f"{kind}_{k}"]
+            if o == o:
+                r.append(o - 1 if WIN[k][i] else -1.0)
+        r = np.array(r)
+        print("¢" + json.dumps({"pari": nm, "cote": kind, "n": len(r), "roi": round(float(r.mean()), 4), "gain_5e": round(float(5 * r.sum()), 0)}, ensure_ascii=False))
+
 # ---------- S4 : recherche large, apprise sur 2025, vérifiée sur 2026 (hors échantillon)
 from itertools import product  # noqa: E402
 SA = df.saison.values
