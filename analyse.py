@@ -239,6 +239,25 @@ for nm, pick in (("Le plus probable selon le modèle (1N2)", lambda i: max(("1",
         r = np.array(r)
         print("¢" + json.dumps({"pari": nm, "cote": kind, "n": len(r), "roi": round(float(r.mean()), 4), "gain_5e": round(float(5 * r.sum()), 0)}, ensure_ascii=False))
 
+
+# ---------- S0c : saison en cours, nuls par championnat et cote nécessaire
+for div in ("E0", "SP1", "I1", "D1", "F1"):
+    try:
+        raw = sources._read_csv(sources._get(f"https://www.football-data.co.uk/mmz4281/2627/{div}.csv", 6))
+        raw = raw.dropna(subset=["FTR"])
+        d = raw.FTR == "D"
+        out = {"div": div, "matchs": int(len(raw)), "nuls": int(d.sum()), "dernier": str(raw.Date.iloc[-1])}
+        for col in ("AvgCD", "AvgD", "B365CD", "B365D", "MaxCD"):
+            if col in raw:
+                o = pd.to_numeric(raw[col], errors="coerce")
+                out[col] = {"cote_moy_tous": round(float(o.mean()), 2), "cote_moy_nuls": round(float(o[d].mean()), 2),
+                            "gain_5e": round(float(np.where(d, 5 * (o - 1), -5.0)[o.notna()].sum()), 1)}
+        sc = (pd.to_numeric(raw.FTHG) == 0) & d
+        out["nuls_0_0"] = int(sc.sum())
+        print("ⓝ" + json.dumps(out, default=float))
+    except Exception as ex:
+        print("ⓝ" + json.dumps({"div": div, "erreur": str(ex)}))
+
 # ---------- S4 : recherche large, apprise sur 2025, vérifiée sur 2026 (hors échantillon)
 from itertools import product  # noqa: E402
 SA = df.saison.values
