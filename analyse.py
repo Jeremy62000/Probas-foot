@@ -157,6 +157,30 @@ for kind in ("cl", "max"):
     print("€" + json.dumps(out, ensure_ascii=False, default=float))
 
 
+
+# ---------- S0 : 5 € sur le nul de TOUS les matchs de Premier League, saison par saison
+import sources  # noqa: E402
+for code in ("2324", "2425", "2526"):
+    try:
+        raw = sources._read_csv(sources._get(f"https://www.football-data.co.uk/mmz4281/{code}/E0.csv", None))
+        res = {"saison": code, "matchs": int(len(raw)), "nuls": int((raw.FTR == "D").sum())}
+        for col in ("PSCD", "AvgCD", "B365CD", "MaxCD", "PSD", "AvgD", "B365D"):
+            if col in raw:
+                o = pd.to_numeric(raw[col], errors="coerce")
+                ok = o.notna()
+                g = np.where(raw.FTR[ok] == "D", 5 * (o[ok] - 1), -5.0)
+                res[col] = {"n": int(ok.sum()), "gain": round(float(g.sum()), 1), "roi": round(float(g.mean() / 5), 4),
+                            "cote_moy_nuls": round(float(o[ok][raw.FTR[ok] == "D"].mean()), 2),
+                            "pire_serie": int(max((len(x) for x in "".join(np.where(raw.FTR[ok] == "D", "D", "x")).split("D")), default=0)),
+                            "creux": round(float((np.cumsum(g) - np.maximum.accumulate(np.cumsum(g))).min()), 1)}
+        mois = raw.assign(m=pd.to_datetime(raw.Date, dayfirst=True).dt.strftime("%Y-%m"))
+        o = pd.to_numeric(mois.get("AvgCD", mois.get("AvgD")), errors="coerce")
+        mois["g"] = np.where(mois.FTR == "D", 5 * (o - 1), -5.0)
+        res["par_mois"] = {k: round(float(v), 1) for k, v in mois.groupby("m").g.sum().items()}
+        print("¥" + json.dumps(res, default=float))
+    except Exception as ex:
+        print("¥" + json.dumps({"saison": code, "erreur": str(ex)}))
+
 # ---------- S4 : recherche large, apprise sur 2025, vérifiée sur 2026 (hors échantillon)
 from itertools import product  # noqa: E402
 SA = df.saison.values
