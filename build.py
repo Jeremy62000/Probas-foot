@@ -218,7 +218,11 @@ def main():
         extra = set(of_up.home) | set(of_up.away) if len(of_up) else set()
         p = clubs.fit_at(data, today + pd.Timedelta(days=1), cur, extra_teams=extra)
         sim, n_rest = clubs.season_projection(div, data, p, of_up, today)
-        matchs = clubs.upcoming_matches(div, data, p, fixtures, of_up, today)
+        try:
+            up0 = espn_leagues.upcoming(evs, ids, today.date()) if ids else []
+        except Exception:
+            up0 = []
+        matchs = clubs.upcoming_matches(div, data, p, fixtures, of_up, today, up0)
         cur_teams = {r["equipe"] for r in sim}
         cards = clubs.team_cards(data, cur_teams, today)
         try:  # ESPN : stats de match (possession, tirs…) + calendrier complet avec horaires

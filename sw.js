@@ -1,5 +1,5 @@
 // 12e Algo : fonctionne hors ligne avec les dernières données téléchargées.
-const V = 'pf-v9';
+const V = 'pf-v10';
 const SHELL = ['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png', 'favicon.png'];
 
 self.addEventListener('install', e => {

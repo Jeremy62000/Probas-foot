@@ -136,7 +136,7 @@ def _to_paris(day, hour):
         return day, ""
 
 
-def upcoming_matches(div, data, p, fixtures, of_upcoming, today):
+def upcoming_matches(div, data, p, fixtures, of_upcoming, today, espn_up=None):
     cur = season_start_year(today)
     teams = _season_teams(data, cur) or (set(of_upcoming.home) if len(of_upcoming) else set())
     horizon = pd.Timestamp(today) + timedelta(days=UPCOMING_DAYS)
@@ -152,13 +152,20 @@ def upcoming_matches(div, data, p, fixtures, of_upcoming, today):
         for r in f.to_dict("records"):
             if (r["home"], r["away"]) not in seen | played:
                 rows.append(r)
-    out = []
+    # Calendrier ESPN (noms déjà convertis, heure de Paris) : rattrape les matchs absents de football-data
+    for d, hr, h, a, _ in espn_up or []:
+        dt = pd.Timestamp(d)
+        if start <= dt <= horizon and (h, a) not in played:
+            rows.append({"date": dt, "time": hr, "home": h, "away": a, "_paris": True})
+    out, done = [], set()
     for r in rows:
         r = dict(r)
-        r["date"], r["time"] = _to_paris(r["date"], r.get("time"))
+        if not r.pop("_paris", False):
+            r["date"], r["time"] = _to_paris(r["date"], r.get("time"))
         h, a = match_to_set(r["home"], teams), match_to_set(r["away"], teams)
-        if not h or not a or h not in p["att"] or a not in p["att"]:
+        if not h or not a or h not in p["att"] or a not in p["att"] or (h, a) in done:
             continue
+        done.add((h, a))
         lh, la, mk = predict_match(p, h, a)
         m1 = implied([_f(r.get("odds_h")), _f(r.get("odds_d")), _f(r.get("odds_a"))])
         m2 = implied([_f(r.get("odds_o25")), _f(r.get("odds_u25"))])

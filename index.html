@@ -159,6 +159,15 @@ h2{font-size:18px;font-weight:700;letter-spacing:-.01em;margin:0}
 .blk h3{margin:0 0 12px;font-size:15px;font-weight:700;display:flex;justify-content:space-between;align-items:center;gap:10px}
 .blk h3 span{font-size:12.5px;font-weight:500;color:var(--mute);text-align:right}
 .brief p{margin:0 0 10px;font-size:15px;line-height:1.55}.brief p:last-of-type{margin:0}
+.ana .ahd b{display:block;font-size:16px;line-height:1.4}.ana .ahd small{display:block;margin-top:4px;font-size:13px;opacity:.75}
+.stars{color:var(--acc);letter-spacing:1px}.stars i{font-style:normal;opacity:.25}
+.atls{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.atl{background:var(--c2);border-radius:16px;padding:10px 12px;display:grid;gap:4px;min-width:0}.atl small{font-size:12px;opacity:.65}.atl b{font-size:16px;line-height:1.25}.atl span{font-size:12px;opacity:.7;line-height:1.35}
+.anb{margin-top:14px}.anb h4{margin:0 0 8px;font-size:14px}
+.chk{display:flex;gap:10px;align-items:flex-start;padding:6px 0}.chk>span{flex:none}.chk b{display:block;font-size:14px}.chk small{font-size:12px;opacity:.65}
+.key{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.45;background:var(--c2);border-radius:14px;padding:9px 12px;margin-bottom:6px}.key>span{flex:none}
+.mvb{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:6px 8px;align-items:center;font-size:14px}.mvb small{font-size:11px;opacity:.6;text-align:right}.mvb b{text-align:right}.mvb>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mvb .vv{font-weight:700}
+.anc{margin-top:10px;background:var(--c2);border-radius:14px;padding:10px 12px;display:grid;gap:4px}.anc span{font-size:12px;opacity:.7}.anc b{font-size:14px}
 .facts{display:grid;gap:8px;margin-top:12px}
 .facts div{display:flex;gap:10px;align-items:flex-start;font-size:14px;background:var(--c2);border-radius:14px;padding:10px 12px}
 .facts div::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--acc);margin-top:6px}
@@ -583,7 +592,7 @@ function renderList(){renderDays();$('#lvBar').innerHTML=`<span>🎯 Paris propo
 
 // ---------- widgets : gros match, top 3, mini classement, fiabilité
 function eloOf(m,s){if(m['elo_'+s])return m.comp==='NAT'?m['elo_'+s]-250:m['elo_'+s];const E=D.europe&&D.europe.elo;return E&&E[m[s]]||null}
-function pickBig(L){const pool=L.length?L:D.matchs.filter(m=>m.date<=addD(D.date_ref,3));if(!pool.length)return null;
+function pickBig(L){const pool=L.length?L:D.matchs.filter(m=>m.date<=addD(D.date_ref,3)&&okComp(m));if(!pool.length)return null;
  let best=null,bs=-1;for(const m of pool){const a=eloOf(m,'dom'),b=eloOf(m,'ext');const s=a&&b?Math.min(a,b)+Math.max(a,b)*.25:Math.max(m.p['1'],m.p['2'])*100;if(s>bs){bs=s;best=m}}return best}
 function featHTML(m){const[h,hc,hl]=side(m,'dom'),[a,ac,al]=side(m,'ext'),p=m.p,k1=p['1']>=p['2'],pk=pickL(m),sv=pk.p;
  return `<button class="feat rel" data-id="${esc(m.id)}" style="${tint(m)}">${wmark(m)}<div class="meta"><span><b>Le gros match</b> · ${esc(compName(m))}</span><span>${esc(relDay(m.date))}</span></div>
@@ -591,7 +600,7 @@ function featHTML(m){const[h,hc,hl]=side(m,'dom'),[a,ac,al]=side(m,'ext'),p=m.p,
  <div class="tiles"><div class="tile ${k1?'hi':''}"><small>${esc(h)} gagne</small>${cu(p['1'])}</div><div class="tile"><small>Match nul</small>${cu(p.N)}</div><div class="tile ${k1?'':'hi'}"><small>${esc(a)} gagne</small>${cu(p['2'])}</div></div>
  <div class="say1 say"><span class="s1l"><span>${LVL[pk.lv][0]}</span><b class="${fitL(pk.lab)}">${esc(pk.lab)}</b></span><small>${pr(sv)} · cote ${cote(pk)} · mise ${STAKE[pk.lv]} €</small>${m.test_nul?`<span class="tnul">🧪 Pari test : <b>Match nul</b> · cote ${fx(m.test_nul.cote)} · 10 €</span>`:''}</div></button>`}
 function renderBento(L){const big=pickBig(L);if(!big){$('#bento').innerHTML='';return}
- const cand=L.length?L:D.matchs.filter(m=>m.date<=addD(D.date_ref,3));
+ const cand=L.length?L:D.matchs.filter(m=>m.date<=addD(D.date_ref,3)&&okComp(m));
  const top=cand.map(m=>{const[k,v]=safest(m.p);return{m,k,v}}).sort((a,b)=>b.v-a.v).slice(0,3);
  const lgk=D.ligues[COMPF]?COMPF:(L.find(m=>D.ligues[m.comp])||{}).comp||Object.keys(D.ligues)[0];
  const LG=D.ligues[lgk],F=D.fiabilite&&D.fiabilite.clubs,s70=F&&(F.seuils.find(x=>x.seuil===.7)||F.seuils[0]);
@@ -739,9 +748,74 @@ function secHTML(s,i){const best=Math.max(...s.rows.flatMap(r=>r.opts.map(o=>o[1
  ${s.note?`<p class="note mnote">${s.note}</p>`:''}${s.rows.map(r=>`<div class="mrow">${r.lab?`<span class="ml2">${esc(r.lab)}</span>`:''}<div class="opts c${Math.min(r.opts.length,3)}">${r.opts.map(optHTML).join('')}</div></div>`).join('')}</details>`}
 const FE=[[/victoire|gagné/i,'🔥'],[/défaite|perdu/i,'🧊'],[/invaincu/i,'🛡️'],[/sans victoire/i,'😬'],[/sans encaisser|clean/i,'🧤'],[/marqué|buts/i,'⚽'],[/confrontation|face|domine/i,'⚔️']];
 const femo=f=>(FE.find(x=>x[0].test(f))||[0,'📌'])[1];
+// ---------- analyse détaillée : prono précis, clés du match, modèle contre bookmakers
+function anaHTML(m){const g=grid(m.lh,m.la,rhoOf(m),10),p=m.p,c=m.ctx,dn=m.dom,en=m.ext;
+ const sc=[];g.forEach((r,i)=>r.forEach((v,j)=>sc.push([i,j,v])));sc.sort((a,b)=>b[2]-a[2]);
+ const tot=Array(22).fill(0);g.forEach((r,i)=>r.forEach((v,j)=>tot[i+j]+=v));let bw=0,bwp=0;for(let k=0;k<9;k++){const s=tot[k]+tot[k+1];if(s>bwp){bwp=s;bw=k}}
+ const sh=htShare(m),a1=m.lh*sh.h,b1=m.la*sh.a,a2=Math.max(.01,m.lh-a1),b2=Math.max(.01,m.la-b1),R=(x,y)=>x>y?'1':x<y?'2':'N',HF={};
+ const P=(l)=>[...Array(8)].map((_,k)=>pmf(k,l)),A1=P(a1),B1=P(b1),A2=P(a2),B2=P(b2);
+ for(let i=0;i<8;i++)for(let j=0;j<8;j++){const q=A1[i]*B1[j];if(q<1e-6)continue;for(let k=0;k<8;k++)for(let l=0;l<8;l++){const x=q*A2[k]*B2[l],key=R(i,j)+'/'+R(i+k,j+l);HF[key]=(HF[key]||0)+x}}
+ const hf=Object.entries(HF).sort((a,b)=>b[1]-a[1]),nm=x=>x==='1'?dn:x==='2'?en:'Nul',hfl=k=>{const[a,b]=k.split('/');return `${nm(a)} / ${nm(b)}`};
+ const o3=[['1',p['1'],dn+' gagne'],['N',p.N,'Match nul'],['2',p['2'],en+' gagne']].sort((a,b)=>b[1]-a[1]);
+ // écart de buts
+ const mg={};g.forEach((r,i)=>r.forEach((v,j)=>{const d=i-j,k=d>=2?'d2':d===1?'d1':d===0?'n':d===-1?'e1':'e2';mg[k]=(mg[k]||0)+v}));
+ // clés du match (signaux statistiques)
+ const A=statsOf(dn),B=statsOf(en),S=[],sig=(t,mk,d,ic)=>S.push({t,mk,d,ic});
+ if(A&&B){const a=A.s,b=B.s,xh=(a.bp+b.bc)/2,xa=(b.bp+a.bc)/2;
+  sig(`${dn} marque ${fx(a.bp,1)} but/match, ${en} en encaisse ${fx(b.bc,1)} : environ ${fx(xh,1)} but attendu pour ${dn}.`,'dom',xh>=1.6?1:xh<=.9?-1:0,'⚔️');
+  sig(`${en} marque ${fx(b.bp,1)} but/match, ${dn} en encaisse ${fx(a.bc,1)} : environ ${fx(xa,1)} but attendu pour ${en}.`,'ext',xa>=1.6?1:xa<=.9?-1:0,'⚔️');
+  const o=(a.o25+b.o25)/2;if(o>=.58||o<=.42)sig(`Plus de 2,5 buts dans ${pr(a.o25)} des matchs de ${dn} et ${pr(b.o25)} de ceux de ${en}.`,'o25',o>=.58?1:-1,'⚽');
+  const t=(a.btts+b.btts)/2;if(t>=.58||t<=.42)sig(`Les deux équipes marquent dans ${pr(a.btts)} des matchs de ${dn} et ${pr(b.btts)} de ceux de ${en}.`,'btts',t>=.58?1:-1,'🥅');
+  if(a.cs>=.4)sig(`${dn} ne prend pas de but dans ${pr(a.cs)} de ses matchs.`,'btts',-1,'🧤');
+  if(b.cs>=.4)sig(`${en} ne prend pas de but dans ${pr(b.cs)} de ses matchs.`,'btts',-1,'🧤');
+  if(a.sans_marquer>=.3)sig(`${dn} ne marque pas dans ${pr(a.sans_marquer)} de ses matchs.`,'dom',-1,'🚫');
+  if(b.sans_marquer>=.3)sig(`${en} ne marque pas dans ${pr(b.sans_marquer)} de ses matchs.`,'ext',-1,'🚫');
+  if(a.cadres!=null&&b.cadres!=null&&a.cadres_c!=null&&b.cadres_c!=null){const da=a.cadres-a.cadres_c,db=b.cadres-b.cadres_c;
+   if(Math.abs(da-db)>=1.5)sig(`${da>db?dn:en} domine ses matchs : ${fx(Math.max(da,db),1)} tir cadré de plus que l'adversaire par match, contre ${fx(Math.min(da,db),1)} pour ${da>db?en:dn}.`,da>db?'1':'2',1,'🎯')}
+  const fp=Math.max(a.fin_pour||0,b.fin_contre||0);if(fp>=.3)sig(`${dn} marque souvent tard, ou ${en} craque en fin de match (${pr(fp)} des matchs avec un but après la 75e).`,'tard',0,'⏱️');
+  const fe=Math.max(b.fin_pour||0,a.fin_contre||0);if(fe>=.3)sig(`${en} marque souvent tard, ou ${dn} craque en fin de match (${pr(fe)} des matchs avec un but après la 75e).`,'tard',0,'⏱️')}
+ if(c){const r1=c.dom.domicile,r2=c.ext.exterieur,pts=f=>f.reduce((s,x)=>{const r=x.res||x;return s+(r==='V'?3:r==='N'?1:0)},0),f1=pts(c.dom.forme),f2=pts(c.ext.forme);
+  if(r1&&r1.j>=3){const w=r1.v/r1.j,l=r1.d/r1.j;if(w>=.6||l>=.5)sig(`${dn} à domicile : ${r1.v} victoires, ${r1.n} nuls, ${r1.d} défaites cette saison.`,'1',w>=.6?1:-1,'🏠')}
+  if(r2&&r2.j>=3){const w=r2.v/r2.j,l=r2.d/r2.j;if(w>=.5||l>=.6)sig(`${en} à l'extérieur : ${r2.v} victoires, ${r2.n} nuls, ${r2.d} défaites cette saison.`,'2',w>=.5?1:-1,'✈️')}
+  if(Math.abs(f1-f2)>=5)sig(`Forme sur 5 matchs : ${dn} ${f1} pts, ${en} ${f2} pts.`,f1>f2?'1':'2',1,'🔥');
+  const H=c.h2h;if(H&&H.matchs.length>=3){const mx=Math.max(H.v_dom,H.n,H.v_ext);if(mx/H.matchs.length>=.6)sig(`Confrontations : ${H.v_dom} victoires de ${dn}, ${H.n} nuls, ${H.v_ext} de ${en} sur les ${H.matchs.length} derniers.`,mx===H.n?'N':mx===H.v_dom?'1':'2',1,'⚔️')}}
+ // le modèle contre les statistiques : confirmation des grands marchés
+ const vote=k=>S.filter(x=>x.mk===k).reduce((a,x)=>a+x.d,0);
+ const fav=p['1']>=p['2']?'1':'2',fvp=Math.max(p['1'],p['2']),fv=vote(fav)-vote(fav==='1'?'2':'1')+(fav==='1'?vote('dom')-vote('ext'):vote('ext')-vote('dom'))*.5;
+ const chk=[];
+ if(fvp>=.4)chk.push([`${fav==='1'?dn:en} favori (${pr(fvp)})`,fv>0?1:fv<0?-1:0]);
+ const vo=vote('o25')+(vote('dom')+vote('ext'))*.5;chk.push([p.o25>=.5?`Plus de 2,5 buts (${pr(p.o25)})`:`Moins de 2,5 buts (${pr(p.u25)})`,(p.o25>=.5?1:-1)*Math.sign(vo)]);
+ const vb=vote('btts');chk.push([p.btts_oui>=.5?`Les deux marquent (${pr(p.btts_oui)})`:`Une équipe ne marque pas (${pr(p.btts_non)})`,(p.btts_oui>=.5?1:-1)*Math.sign(vb)]);
+ // modèle contre bookmakers
+ const C=m.cotes||{};let mk='';const cons={...p};
+ if(C.h&&C.d&&C.a){const r=[1/C.h,1/C.d,1/C.a],s=r[0]+r[1]+r[2],q=r.map(x=>x/s),mp=[p['1'],p.N,p['2']],lb=[dn,'Nul',en],ck=['h','d','a'];
+  ['1','N','2'].forEach((k,i)=>cons[k]=(mp[i]+q[i])/2);
+  mk=`<div class="anb"><h4>📊 Le modèle contre les bookmakers</h4><div class="mvb"><span></span><small>Modèle</small><small>Bookmaker</small><small>Écart</small>${lb.map((l,i)=>{const e=mp[i]-q[i],v=e>=.03&&mp[i]*C[ck[i]]>1.03;
+   return `<span class="${v?'vv':''}">${esc(l)}${v?' 💎':''}</span><b>${pr(mp[i])}</b><b>${pr(q[i])}</b><b class="${e>0?'pos':e<0?'neg':''}">${e>0?'+':''}${Math.round(e*100)} pts</b>`}).join('')}</div>
+   <p class="note" style="margin:8px 0 0">💎 = le modèle y croit plus que le bookmaker (cote ${'≥'} cote juste). Les bookmakers se trompent rarement de beaucoup : un gros écart veut aussi souvent dire que le modèle rate une info (blessures, rotation).</p>
+   <div class="anc"><span>⚖️ Probabilité moyenne modèle + bookmakers</span><b>${dn} ${pr(cons['1'])} · Nul ${pr(cons.N)} · ${en} ${pr(cons['2'])}</b></div></div>`}
+ // indice de confiance
+ let st=1;const mx3=Math.max(p['1'],p.N,p['2']);if(mx3>=.5)st++;if(mx3>=.62)st++;if(m.qualite==='solide')st++;
+ const agree=chk.filter(x=>x[1]>0).length,dis=chk.filter(x=>x[1]<0).length;if(agree>dis)st++;if(dis>agree)st--;
+ if(C.h&&C.d&&C.a){const qf=1/C.h>1/C.a?'1':'2';if(qf!==(p['1']>=p['2']?'1':'2'))st--}st=Math.max(1,Math.min(5,st));
+ const conf=['','Très incertain','Incertain','Moyen','Assez sûr','Solide'][st];
+ const cs=o3[0][0]==='N'?'un match nul':o3[0][0]==='1'?`une victoire de ${dn}`:`une victoire de ${en}`;
+ const head=mx3<.42?`Match très ouvert : le plus probable reste ${cs} (${pr(o3[0][1])}), mais rien n'est clair.`:`Le plus probable : ${cs} (${pr(o3[0][1])}).`;
+ const tl=(t,v,s)=>`<div class="atl"><small>${t}</small><b>${v}</b><span>${s}</span></div>`;
+ const mgl=fav==='1'?[['d1',`${dn} par 1 but`],['d2',`${dn} par 2+ buts`]]:[['e1',`${en} par 1 but`],['e2',`${en} par 2+ buts`]];if(mg[mgl[1][0]]>mg[mgl[0][0]])mgl.reverse();
+ return `<div class="blk ana"><h3>🔎 Analyse détaillée <span>prono précis</span></h3>
+ <div class="ahd"><div><b>${head}</b><small>Confiance : <span class="stars">${'★'.repeat(st)}<i>${'★'.repeat(5-st)}</i></span> ${conf}</small></div></div>
+ <div class="atls">${tl('Score exact',`${dn.length>10?ini(dn):esc(dn)} ${sc[0][0]}-${sc[0][1]} ${en.length>10?ini(en):esc(en)}`,`${pr(sc[0][2])} · puis ${sc[1][0]}-${sc[1][1]} (${pr(sc[1][2])}), ${sc[2][0]}-${sc[2][1]} (${pr(sc[2][2])})`)}
+ ${tl('Mi-temps / fin',esc(hfl(hf[0][0])),`${pr(hf[0][1])} · puis ${esc(hfl(hf[1][0]))} (${pr(hf[1][1])})`)}
+ ${tl('Nombre de buts',`${bw} ou ${bw+1} buts`,`${pr(bwp)} · exactement ${tot.indexOf(Math.max(...tot))} : ${pr(Math.max(...tot))}`)}
+ ${tl('Écart au score',esc(mgl[0][1]),`${pr(mg[mgl[0][0]])} · ${esc(mgl[1][1])} : ${pr(mg[mgl[1][0]])} · nul ${pr(mg.n)}`)}</div>
+ <div class="anb"><h4>✅ Ce que disent les stats de la saison</h4>${chk.map(([t,v])=>`<div class="chk"><span>${v>0?'✅':v<0?'⚠️':'➖'}</span><div><b>${esc(t)}</b><small>${v>0?'confirmé par les stats':v<0?'les stats disent plutôt l\'inverse':'stats neutres'}</small></div></div>`).join('')}</div>
+ ${S.length?`<div class="anb"><h4>🔑 Les clés du match</h4>${S.slice(0,8).map(x=>`<div class="key"><span>${x.ic}</span>${esc(x.t)}</div>`).join('')}</div>`:''}
+ ${mk}</div>`}
 function detailHTML(m,closable,src='det'){const p=m.p,k1=p['1']>=p['2'],c=m.ctx;
  let h=scoreCard(m,closable,src);
  h+=pickHTML(m);
+ h+=anaHTML(m);
  h+=`<div class="blk brief"><h3>📝 En bref</h3>${brief(m)}${c&&c.faits&&c.faits.length?`<div class="facts">${c.faits.map(f=>`<div><span class="fe">${femo(f)}</span>${esc(f)}</div>`).join('')}</div>`:''}</div>`;
  h+=`<div class="blk"><h3>🏆 Qui gagne ?</h3><div class="ti3"><div class="tile ${k1?'hi':''}"><small>${esc(m.dom)}</small>${cu(p['1'])}</div><div class="tile"><small>Nul</small>${cu(p.N)}</div><div class="tile ${k1?'':'hi'}"><small>${esc(m.ext)}</small>${cu(p['2'])}</div></div>${pb3(p)}</div>`;
  const keys=MK.map(x=>x[0]).filter(k=>!['1','N','2'].includes(k)).sort((a,b)=>p[b]-p[a]);
@@ -1193,7 +1267,7 @@ document.addEventListener('click',e=>{const t=e.target;let x;
  if(x=t.closest('[data-close]')){if(x.closest('#sheet')){sheetKind().includes('team')?goBack():closeSheet()}else{if(desk())return;inApp?history.back():(location.hash='#matchs')}return}
  if(x=t.closest('[data-team]')){go('#equipe='+enc(x.dataset.team));return}
  if(x=t.closest('[data-day]')){DAY=x.dataset.day;renderList();return}
- if(x=t.closest('[data-comp]')){COMPF=x.dataset.comp;store.set('comp',COMPF==='fav'?'fav':'all');MODE==='bilan'?renderBilan():renderList();return}
+ if(x=t.closest('[data-comp]')){COMPF=x.dataset.comp;store.set('comp',COMPF==='fav'?'fav':'all');if(MODE!=='bilan'&&DAY!=='all'&&!dayList().length){const nx=D.matchs.filter(okComp).map(m=>m.date).filter(d=>d>=DAY).sort()[0];if(nx)DAY=nx}MODE==='bilan'?renderBilan():renderList();return}
  if(x=t.closest('[data-sort]')){SORT=x.dataset.sort;store.set('sort',SORT);renderList();return}
  if(x=t.closest('[data-m2]')){setMode(x.dataset.m2);return}
  if(x=t.closest('[data-golg]')){store.set('lg',x.dataset.golg);lgMode='now';renderTbl();return}
