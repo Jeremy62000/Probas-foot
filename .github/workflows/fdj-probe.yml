@@ -1,0 +1,29 @@
+name: FDJ probe (temporaire)
+
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Télécharger la base SQLite FDJ
+        run: |
+          mkdir -p /tmp/fdj && cd /tmp/fdj
+          curl -sS -L -m 120 -A "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/124 Safari/537.36" \
+            -o offre.zip -w "HTTP %{http_code} %{size_download} octets\n" \
+            "https://www.pointdevente.parionssport.fdj.fr/service-sport-pointdevente-bff/v1/files/spdv_mobile_offre.sqlite.zip"
+          unzip -o offre.zip && ls -la
+      - name: Schéma
+        run: |
+          cd /tmp/fdj
+          DB=$(ls *.sqlite* *.db 2>/dev/null | head -1); echo "DB=$DB"
+          sqlite3 "$DB" ".tables"
+          sqlite3 "$DB" ".schema" | head -150
+          for t in $(sqlite3 "$DB" "select name from sqlite_master where type='table'"); do
+            echo "== $t : $(sqlite3 "$DB" "select count(*) from $t") lignes"
+          done
