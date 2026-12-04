@@ -4,7 +4,7 @@ on:
   workflow_dispatch: {}
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   probe:
@@ -17,5 +17,16 @@ jobs:
           mkdir -p /tmp/fdj && cd /tmp/fdj
           curl -sS -L -m 120 -A "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/124 Safari/537.36" -o offre.zip "https://www.pointdevente.parionssport.fdj.fr/service-sport-pointdevente-bff/v1/files/spdv_mobile_offre.sqlite.zip"
           unzip -o offre.zip
-      - name: Sonde
-        run: bash tools/fdj_probe.sh
+      - name: Export football
+        run: |
+          mkdir -p tools/sample
+          python3 tools/fdj_export.py tools/sample/fdj_football.json.gz
+          ls -la tools/sample
+      - name: Enregistrer
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add tools/sample
+          git commit -m "Échantillon FDJ (temporaire)" || echo rien
+          git pull --rebase -q || true
+          git push
