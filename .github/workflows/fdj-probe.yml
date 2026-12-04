@@ -11,54 +11,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
+      - uses: actions/checkout@v4
       - name: Télécharger la base SQLite FDJ
         run: |
           mkdir -p /tmp/fdj && cd /tmp/fdj
-          curl -sS -L -m 120 -A "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/124 Safari/537.36" \
-            -o offre.zip -w "HTTP %{http_code} %{size_download} octets\n" \
-            "https://www.pointdevente.parionssport.fdj.fr/service-sport-pointdevente-bff/v1/files/spdv_mobile_offre.sqlite.zip"
-          unzip -o offre.zip && ls -la
-      - name: Football
-        run: |
-          cd /tmp/fdj
-          cat > /tmp/q.sql <<'SQL'
-.headers on
-select sport_id, sport from sports where lower(sport) like '%foot%';
-select comp_id, comp, sport_ref from comp where sport_ref=(select sport_id from sports where lower(sport) like 'foot%' limit 1) order by comp_order limit 60;
-SQL
-          sqlite3 spdv_mobile_offre.sqlite < /tmp/q.sql
-      - name: Schéma
-        run: |
-          cd /tmp/fdj
-          DB=$(ls *.sqlite* *.db 2>/dev/null | head -1); echo "DB=$DB"
-          sqlite3 "$DB" ".tables"
-          sqlite3 "$DB" ".schema" | head -150
-          for t in $(sqlite3 "$DB" "select name from sqlite_master where type='table'"); do
-            echo "== $t : $(sqlite3 "$DB" "select count(*) from $t") lignes"
-          done
-      - name: Marchés football
-        run: |
-          cd /tmp/fdj
-          cat > /tmp/q2.sql <<'SQL'
-.headers on
-.mode column
--- marchés les plus fréquents sur les événements football
-select pt.pari_type_id id, pt.pari_type, count(*) n, count(distinct m.event_id) ev
-from market m join offer_1n2 o on o.event_id=m.event_id join comp c on c.comp_id=o.comp_ref
-left join pari_type pt on pt.pari_type_id=m.pari_type_ref
-where c.sport_ref=(select sport_id from sports where sport_shortcut like 'FOOT%' or lower(sport)='football' limit 1)
-group by 1,2 order by n desc limit 70;
--- un événement exemple Ligue 1 / Premier League
-select o.event_id, o.match, o.comp_ref, c.comp, o.market_count, datetime(o.start_ts,'unixepoch') start
-from offer_1n2 o join comp c on c.comp_id=o.comp_ref
-where c.comp like '%Ligue 1%' or c.comp like '%Premier%' order by o.start_ts limit 12;
-SQL
-          sqlite3 spdv_mobile_offre.sqlite < /tmp/q2.sql
-      - name: Un match complet
-        run: |
-          cd /tmp/fdj
-          EV=$(sqlite3 spdv_mobile_offre.sqlite "select o.event_id from offer_1n2 o join comp c on c.comp_id=o.comp_ref where c.comp like '%Premier%' order by o.market_count desc limit 1")
-          echo "EVENT $EV"
-          sqlite3 -header -column spdv_mobile_offre.sqlite "select o.match,o.start_ts,o.fin_ts,o.market_count,o.betradar_id from offer_1n2 o where event_id=$EV"
-          sqlite3 -header -column spdv_mobile_offre.sqlite "select m.market_id,m.lib,m.handicap,m.pari_type_ref,pt.pari_type,m.template_id,m.pos from market m left join pari_type pt on pt.pari_type_id=m.pari_type_ref where m.event_id=$EV order by m.sort_order limit 400"
-          sqlite3 -header -column spdv_mobile_offre.sqlite "select b.market_id,b.lib,b.cote,b.pos,b.team,b.status from buttons b where b.market_id in (select market_id from market where event_id=$EV) order by b.market_id,b.sort_order limit 600"
+          curl -sS -L -m 120 -A "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/124 Safari/537.36" -o offre.zip "https://www.pointdevente.parionssport.fdj.fr/service-sport-pointdevente-bff/v1/files/spdv_mobile_offre.sqlite.zip"
+          unzip -o offre.zip
+      - name: Sonde
+        run: bash tools/fdj_probe.sh
