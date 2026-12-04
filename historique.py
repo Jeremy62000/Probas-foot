@@ -16,6 +16,7 @@ from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 import paris3
+import pdv
 from config import SITE
 
 log = logging.getLogger("historique")
@@ -81,6 +82,8 @@ def _entry(m, src):
         e["paris3"] = m["paris3"]
     if m.get("test_nul"):
         e["test_nul"] = m["test_nul"]
+    if (m.get("pdv") or {}).get("pick"):
+        e["pdv"] = m["pdv"]["pick"]
     if m.get("lh"):
         e["lh"], e["la"] = round(m["lh"], 3), round(m["la"], 3)
     for k in ("tournoi", "code_dom", "code_ext", "logo_dom", "logo_ext"):
@@ -200,6 +203,10 @@ def _score(e):
     if e.get("test_nul"):
         t = e["test_nul"]
         out["test_nul"] = dict(t, ok=h == a, gain=round(MISE * (t["cote"] - 1) if h == a else -MISE, 2))
+    if e.get("pdv"):
+        t = e["pdv"]
+        ok = pdv.grade(t, h, a)
+        out["pdv"] = dict(t, ok=ok, gain=0.0 if ok is None else round(MISE * (t["cote"] - 1) if ok else -MISE, 2))
     return out
 
 
@@ -222,6 +229,9 @@ def summary(h, today):
         T = [e["test_nul"] for e in L if e.get("test_nul")]
         out["test_nul"] = {"paris": len(T), "gagnes": sum(t["ok"] for t in T), "mise": MISE * len(T),
                            "gain": round(sum(t["gain"] for t in T), 2)}
+        V = [e["pdv"] for e in L if e.get("pdv") and e["pdv"]["ok"] is not None]
+        out["pdv"] = {"paris": len(V), "gagnes": sum(t["ok"] for t in V), "mise": MISE * len(V),
+                      "gain": round(sum(t["gain"] for t in V), 2)}
         return out
     return {"jours": JOURS, "regle": {"p_min": P_MIN, "cote_min": COTE_MIN, "mise": MISE, "marge": 1 - MARGE},
             "matchs": recent, "total_14j": agg(recent),

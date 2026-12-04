@@ -19,6 +19,7 @@ import clubs  # noqa: E402
 import espn_leagues  # noqa: E402
 import historique
 import paris3  # noqa: E402
+import pdv  # noqa: E402
 import europe  # noqa: E402
 import logos  # noqa: E402
 import nations  # noqa: E402
@@ -356,6 +357,12 @@ def main():
                 m["test_nul"] = tn
         except Exception as e:
             log.warning("paris3 %s : %s", m.get("id"), e)
+
+    # cotes Parions Sport point de vente (FDJ) : valeur de chaque pari pour le modèle
+    shares = {k: v.get("mt", 0.45) for k, v in out["ligues"].items()}
+    n_pdv, n_pk = pdv.run(out["matchs"], rhos, shares, today.date())
+    out["sources"]["PDV"] = {"cotes": "Parions Sport point de vente (liste FDJ)", "matchs": n_pdv, "paris_valeur": n_pk,
+                             "regle": {"ev_min": pdv.EV_MIN, "p_min": pdv.P_MIN, "ecart_max": pdv.ECART_MAX}}
 
     # archive des pronostics d'avant-match + résultats (onglet Résultats)
     if not args.today:

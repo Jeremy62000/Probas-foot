@@ -168,6 +168,14 @@ h2{font-size:18px;font-weight:700;letter-spacing:-.01em;margin:0}
 .key{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.45;background:var(--c2);border-radius:14px;padding:9px 12px;margin-bottom:6px}.key>span{flex:none}
 .mvb{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:6px 8px;align-items:center;font-size:14px}.mvb small{font-size:11px;opacity:.6;text-align:right}.mvb b{text-align:right}.mvb>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mvb .vv{font-weight:700}
 .anc{margin-top:10px;background:var(--c2);border-radius:14px;padding:10px 12px;display:grid;gap:4px}.anc span{font-size:12px;opacity:.7}.anc b{font-size:14px}
+.w-pdv h3{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}.pdh{font-size:12px;font-weight:500;color:var(--mute)}
+.pdr{grid-template-columns:auto minmax(0,1fr) auto!important}.pdn{font-style:normal;font-size:12px;font-weight:700;background:var(--c2);border-radius:10px;padding:5px 7px;white-space:nowrap}
+.pdc{display:grid;text-align:right;line-height:1.25}.pdc b{font-size:16px}.pdc small{font-size:12px;font-weight:700}
+.pdk{background:var(--c2);border-radius:16px;padding:12px;display:grid;gap:4px;margin-bottom:12px}.pdk small{font-size:12px;opacity:.65}.pdk b{font-size:16px;line-height:1.3}.pdk span{font-size:13px;opacity:.8}
+.pdhd,.pdl{display:grid;grid-template-columns:minmax(0,1.6fr) .7fr .8fr .8fr;gap:6px;align-items:center}.pdhd small{font-size:11px;opacity:.6;text-align:right}
+.pdg{margin-top:8px}.pdgh{display:flex;justify-content:space-between;font-size:13px;padding:6px 0 4px;border-bottom:1px solid var(--line)}.pdgh span{opacity:.6;font-weight:700}
+.pdl{padding:6px 0;font-size:14px}.pdl>span{line-height:1.3}.pdl b,.pdl small{text-align:right}.pdl small{font-size:13px}.pdl.best{font-weight:700}
+@media(min-width:1000px){.bento2{grid-template-areas:"f t t" "f m r" "p p p"}.w-pdv{grid-area:p}}
 .facts{display:grid;gap:8px;margin-top:12px}
 .facts div{display:flex;gap:10px;align-items:flex-start;font-size:14px;background:var(--c2);border-radius:14px;padding:10px 12px}
 .facts div::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--acc);margin-top:6px}
@@ -608,6 +616,7 @@ function renderBento(L){const big=pickBig(L);if(!big){$('#bento').innerHTML='';r
  <div class="w w-top"><h3>Les 3 paris les plus sûrs ${DAY===D.date_ref?"du jour":DAY==='all'?'à venir':'de la journée'}<a href="#top">Tous les paris</a></h3>${top.map(t=>`<button class="w3" data-id="${esc(t.m.id)}">${icOf(t.k)}<span><b>${esc(LAB[t.k](t.m))}</b><small>${esc(t.m.dom)} – ${esc(t.m.ext)} · ${esc(t.m.heure||dDM(t.m.date))}</small></span><b>${pr(t.v)}</b></button>`).join('')}</div>
  <div class="w w-tbl"><h3><span style="display:flex;gap:8px;align-items:center">${clogo(lgk,18)}${esc(LG?LG.nom:'')}</span><a href="#classements" data-golg="${lgk}">Classement</a></h3>${LG?nowTable(LG).slice(0,6).map((r,i)=>`<button class="mini" data-team="${esc(r.equipe)}" style="--z:${zoneCol(i,LG)}"><i>${i+1}</i><span>${esc(r.equipe)}</span><b>${r.pts}</b></button>`).join(''):''}</div>
  <div class="w w-rel wrel"><h3>Fiabilité<a href="#fiabilite">Détails</a></h3>${s70?`<b>${pc(s70.reussite)}</b><small>des paris annoncés à 70 % ou plus sont vraiment passés (${s70.n.toLocaleString('fr-FR')} vérifiés)</small>`:'<small>Validation non calculée.</small>'}</div>`;
+ $('#bento').insertAdjacentHTML('beforeend',pdvWidget(cand));
  countUp($('#bento'))}
 
 // ---------- résultats des derniers jours
@@ -649,6 +658,27 @@ const STAKE={prudent:12,equilibre:5,risque:3},MATCH_STAKE=20,sg=(g,lv)=>g*STAKE[
 const fitL=t=>t.length>44?'f3':t.length>36?'f2':t.length>28?'f1':'';
 const TNUL_TXT='Sur 2 saisons de tests en Premier League, ce pari a gagné +16,7 % (290 paris, positif les deux saisons). Ça peut encore être de la chance : on le suit à part pour vérifier.';
 function tnulHTML(t,m){return `<div class="tst"><div><b>🧪 Pari test · Match nul</b><small>Le modèle voit le nul à ${pr(t.p)}, le bookmaker à ${pr(t.q)}. Cote ${fx(t.cote)} · 10 € à part.</small></div><span class="pkp">${pr(t.p)}</span>${m?cnBtn(m,"N","Match nul",t.cote):""}</div><p class="note" style="margin:6px 0 0;font-size:12px">${TNUL_TXT}</p>`}
+// ---------- 🎟️ Parions Sport point de vente : cotes FDJ comparées au modèle
+const PDV_MK={'1N2':'Résultat (1N2)',hcp:'Handicap',mt:'Mi-temps'};
+const evTxt=v=>`${v>0?'+':''}${Math.round(v*100)} %`,pdvL=r=>r.lab.replace(/ \(handicap.*\)$/,'');
+function pdvPicks(L){return L.filter(m=>m.pdv&&m.pdv.pick).map(m=>({m,r:m.pdv.pick})).sort((a,b)=>b.r.ev-a.r.ev)}
+function pdvRow(t){const{m,r}=t;return `<button class="w3 pdr" data-id="${esc(m.id)}"><i class="pdn">N°${r.n}</i><span><b>${esc(pdvL(r))}</b><small>Case « ${r.k} » · ${esc(m.dom)} – ${esc(m.ext)} · ${esc(m.heure||dDM(m.date))} · ${pr(r.p)}</small></span><span class="pdc"><b>${fx(r.cote)}</b><small class="pos">${evTxt(r.ev)}</small></span></button>`}
+function pdvWidget(L){const n=L.filter(m=>m.pdv).length;if(!n)return '';const P=pdvPicks(L);
+ return `<div class="w w-pdv"><h3>🎟️ Parions Sport · meilleurs paris${DAY===D.date_ref?' du jour':''}<span class="pdh">${n} match${n>1?'s':''} avec cotes</span></h3>
+ ${P.length?P.slice(0,6).map(pdvRow).join(''):`<small class="note" style="margin:4px 0">Aucun pari ne paie assez par rapport au risque sur ces matchs (cote FDJ trop basse partout). Mieux vaut ne rien jouer que forcer.</small>`}
+ <small class="note" style="margin:6px 0 0">Au tabac : sur le bulletin, le <b>N°</b> du pari puis la case indiquée (1, N ou 2). Le % = chance estimée par le modèle, le +X % = ce que le pari rapporterait en moyenne si le modèle a raison.</small></div>`}
+function pdvHTML(m){const P=m.pdv;if(!P||!P.paris)return '';const pk=P.pick;
+ const grp=['1N2','hcp','mt'].map(mk=>{const R=P.paris.filter(r=>r.mk===mk);if(!R.length)return '';const n=R[0].n,tag=mk==='hcp'&&P.hcp?` [${P.hcp.h}:${P.hcp.a}]`:'';
+  return `<div class="pdg"><div class="pdgh"><b>${PDV_MK[mk]}${tag}</b><span>N°${n}</span></div>${R.map(r=>{const best=pk&&pk.mk===r.mk&&pk.k===r.k,cls=r.ev>=.05?'pos':r.ev<=-.1?'neg':'';
+   return `<div class="pdl ${best?'best':''}"><span>${best?'💎 ':''}${esc(r.lab.replace(/ \(handicap.*\)$/,'').replace(/ à la mi-temps$/,''))}</span><b>${fx(r.cote)}</b><small>${pr(r.p)}</small><small class="${cls}">${evTxt(r.ev)}</small></div>`}).join('')}</div>`}).join('');
+ return `<div class="blk pdvb"><h3>🎟️ Parions Sport point de vente <span>cotes FDJ</span></h3>
+ ${pk?`<div class="pdk"><small>Meilleur pari selon le modèle</small><b>💎 N°${pk.n} · case « ${pk.k} » · ${esc(pk.lab)} à ${fx(pk.cote)}</b><span>Chance estimée ${pr(pk.p)} (bookmaker : ${pr(pk.q)}) · rapport moyen ${evTxt(pk.ev)}</span></div>`:`<div class="pdk"><small>Meilleur pari selon le modèle</small><b>Aucun : pas assez de valeur</b><span>Aucune cote ne paie au moins 10 % de plus que le risque estimé (marge FDJ de ${P.marge!=null?Math.round(P.marge*100):'?'} % sur le 1N2).</span></div>`}
+ <div class="pdhd"><span></span><small>Cote</small><small>Modèle</small><small>Rapport</small></div>${grp}
+ <p class="note" style="margin:8px 0 0">Handicap [x:y] : ${esc(m.dom)} part avec x buts d'avance fictive, ${esc(m.ext)} avec y. Rapport = gain moyen pour 1 € misé si le modèle a raison. Les cotes peuvent changer jusqu'au passage en caisse : seule celle du reçu compte.</p></div>`}
+function pdvRecap(L,G){const T=L.map(e=>e.pdv).filter(t=>t&&t.ok!=null),g=T.reduce((a,t)=>a+t.gain,0),A=G&&G.pdv;if(!T.length&&!(A&&A.paris))return '';
+ return `<div class="blk tstb"><h3>🎟️ Meilleurs paris Parions Sport <span>10 € par pari</span></h3>
+ <div class="rec" style="margin:0"><div>Ces jours-ci<b class="${g>0?'pos':g<0?'neg':''}">${T.length?eur(g):'–'}</b>${T.filter(t=>t.ok).length}/${T.length} gagnés</div><div>Depuis le lancement<b class="${A&&A.gain>0?'pos':A&&A.gain<0?'neg':''}">${A&&A.paris?eur(A.gain):'–'}</b>${A?`${A.gagnes}/${A.paris} gagnés`:'0 pari'}</div></div>
+ <p class="note" style="margin:10px 0 0">Le 💎 de chaque match, joué aux cotes du point de vente relevées avant le match. C'est le vrai test : s'il ne gagne pas sur plusieurs semaines, le modèle ne bat pas la FDJ.</p></div>`}
 function pickHTML(m){const b=pickL(m),G=D.resultats&&D.resultats.global,g=G&&G[LV];
  if(!m.paris3)return `<div class="blk pk"><h3>🎯 Le pari 12e Algo</h3><div class="pkm"><div><b>${esc(b.lab)}</b><small>passe ${sur(b.p)} · cote juste ${fx(1/b.p)}</small></div><span class="pkp">${pr(b.p)}</span></div></div>`;
  const others=Object.keys(LVL).filter(k=>k!==LV).map(k=>{const o=m.paris3[k];return `<button class="pko" data-lv="${k}"><span>${LVL[k][0]} ${LVL[k][1]}</span><b>${esc(o.lab)}</b><small>${pr(o.p)} · cote ${cote(o)} · ${STAKE[k]} €</small></button>`}).join('');
@@ -815,6 +845,7 @@ function anaHTML(m){const g=grid(m.lh,m.la,rhoOf(m),10),p=m.p,c=m.ctx,dn=m.dom,e
 function detailHTML(m,closable,src='det'){const p=m.p,k1=p['1']>=p['2'],c=m.ctx;
  let h=scoreCard(m,closable,src);
  h+=pickHTML(m);
+ h+=pdvHTML(m);
  h+=anaHTML(m);
  h+=`<div class="blk brief"><h3>📝 En bref</h3>${brief(m)}${c&&c.faits&&c.faits.length?`<div class="facts">${c.faits.map(f=>`<div><span class="fe">${femo(f)}</span>${esc(f)}</div>`).join('')}</div>`:''}</div>`;
  h+=`<div class="blk"><h3>🏆 Qui gagne ?</h3><div class="ti3"><div class="tile ${k1?'hi':''}"><small>${esc(m.dom)}</small>${cu(p['1'])}</div><div class="tile"><small>Nul</small>${cu(p.N)}</div><div class="tile ${k1?'':'hi'}"><small>${esc(m.ext)}</small>${cu(p['2'])}</div></div>${pb3(p)}</div>`;
@@ -1022,7 +1053,7 @@ function resRowR(e){const m={...e,p:{'1':e.p[0],N:e.p[1],'2':e.p[2]}},[h,hc,hl]=
   return `<div class="bres">${e.live?'<span class="nob" aria-label="en cours">⏳</span>':b.ok==null?'<span class="nob" aria-label="remboursé">↩</span>':mk(b.ok)}<span class="b2"><b class="one ${fitL(b.lab)}">${LVL[k][0]} ${esc(b.lab)}</b><small>${STAKE[k]} € · ${pr(b.p)} · cote ${cote(b)} → ${res}</small></span></div>`}).join('');
  return `<div class="mr br" style="${tint(m)}"><div class="vs3"><button class="tm h" data-team="${esc(h)}"><span>${fs(h)}${esc(h)}</span>${crest(h,hc,'',hl)}</button>
  <div class="tc">${clogo(e.comp,16)}<b class="sco">${e.hg} - ${e.ag}</b><small>${e.live?`<span class="lvd"></span>${esc(e.clock)}`:'Terminé'}</small></div><button class="tm a" data-team="${esc(a)}">${crest(a,ac,'',al)}<span>${esc(a)}${fs(a)}</span></button></div>
- ${L||'<div class="bres"><span class="nob">–</span><span>Pas de pari enregistré</span></div>'}${e.test_nul&&e.test_nul.ok!=null?`<div class="bres">${e.live?'<span class="nob">⏳</span>':mk(e.test_nul.ok)}<span class="b2"><b class="one">🧪 Pari test · Match nul</b><small>10 € · ${pr(e.test_nul.p)} · cote ${fx(e.test_nul.cote)} → ${e.live?`<b>${e.test_nul.ok?'gagnant':'perdant'} pour l'instant</b>`:`<b class="${e.test_nul.gain>0?'pos':'neg'}">${eur(e.test_nul.gain)}</b>`}</small></span></div>`:''}</div>`}
+ ${L||'<div class="bres"><span class="nob">–</span><span>Pas de pari enregistré</span></div>'}${e.test_nul&&e.test_nul.ok!=null?`<div class="bres">${e.live?'<span class="nob">⏳</span>':mk(e.test_nul.ok)}<span class="b2"><b class="one">🧪 Pari test · Match nul</b><small>10 € · ${pr(e.test_nul.p)} · cote ${fx(e.test_nul.cote)} → ${e.live?`<b>${e.test_nul.ok?'gagnant':'perdant'} pour l'instant</b>`:`<b class="${e.test_nul.gain>0?'pos':'neg'}">${eur(e.test_nul.gain)}</b>`}</small></span></div>`:''}${e.pdv&&e.pdv.ok!=null&&!e.live?`<div class="bres">${mk(e.pdv.ok)}<span class="b2"><b class="one ${fitL(e.pdv.lab)}">🎟️ N°${e.pdv.n} · ${esc(e.pdv.lab)}</b><small>10 € · ${pr(e.pdv.p)} · cote FDJ ${fx(e.pdv.cote)} → <b class="${e.pdv.gain>0?'pos':'neg'}">${eur(e.pdv.gain)}</b></small></span></div>`:''}</div>`}
 // ---------- résultats en direct (ESPN, avant la mise à jour officielle de 0h / 12h)
 const ESPN_SLUG={E0:'eng.1',SP1:'esp.1',I1:'ita.1',D1:'ger.1',F1:'fra.1',UCL:'uefa.champions',UEL:'uefa.europa',UECL:'uefa.europa.conf'};
 let LIVE=null,LIVE_BUSY=false;
@@ -1142,7 +1173,7 @@ function renderSiteRes(){const R=D.resultats,el=$('#resv');if(!R||!R.matchs||!R.
  `<div class="blk"><h3>💶 Récap ${days.length>2?'des 3 derniers jours':days.map(dn).reverse().join(' + ').toLowerCase()} <span>${MATCH_STAKE} € par match</span></h3>
  <div class="lv3" style="margin:0">${LT.map(([k,x])=>`<div><small>${LVL[k][0]} ${LVL[k][1]}</small><b class="${x.g>0?'pos':x.g<0?'neg':''}">${eur(x.g)}</b><small>${STAKE[k]} € · ${x.w}/${x.p} gagnés${x.r?` · ${x.r} remb.`:''}</small></div>`).join('')}</div>
  <p class="note" style="margin:10px 0 0">Mises par match : 🛡️ 12 € · ⚖️ 5 € · 🔥 3 €. Les 3 ensemble : <b class="${tot>0?'pos':tot<0?'neg':''}">${eur(tot)}</b> pour ${Math.round(LT.reduce((a,[,x])=>a+x.m,0)).toLocaleString('fr-FR')} € misés.</p></div>
- ${tnulRecap(L,G)}
+ ${tnulRecap(L,G)}${pdvRecap(L,G)}
  <div class="pills">${['all','fav',...comps].map(c=>`<button class="pill ${c===RC?'on':''}" data-rc="${c}">${c==='all'?'Toutes':c==='fav'?IC.star+'Favoris':clogo(c,18)+esc(COMP[c])}</button>`).join('')}</div>`;
  h+=days.filter(d=>L.some(e=>e.date===d)).map(d=>{const g=L.filter(e=>e.date===d),x=aggR(g),lv=Object.keys(LVL).map(k=>{const y=aggR(g,k);return `<span>${LVL[k][0]} ${y.w}/${y.p} · <b class="${y.g>0?'pos':y.g<0?'neg':''}">${eur(y.g)}</b></span>`}).join('');
   return `<div class="grp"><h2>${esc(dn(d))}</h2><span>${x.n} match${x.n>1?'s':''}</span></div><div class="dlv">${lv}</div>`+g.map(resRowR).join('')}).join('')||'<p class="note">Aucun match pour ce filtre.</p>';
