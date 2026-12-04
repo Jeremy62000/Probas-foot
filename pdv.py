@@ -1,28 +1,40 @@
-"""Cotes Parions Sport point de vente (FDJ).
+"""Cotes Parions Sport point de vente (FDJ) : toutes les cotes affichées par le site viennent d'ici.
 
-Source : la liste officielle de l'offre au format PDF, publiée par la FDJ pour être imprimée
-(https://www.pointdevente.parionssport.fdj.fr/generated/game/sportpdvpdf/Liste_A4_offre.pdf).
-On y lit, pour chaque match : le numéro de pari et les cotes 1N2, handicap et mi-temps.
-Les cotes sont comparées aux probabilités du modèle pour repérer les paris où la cote paie
-plus que le risque estimé (« valeur »).
+Source : la base de l'offre que la FDJ publie pour son application (un fichier SQLite compressé) :
+tous les marchés de chaque match (1N2, double chance, buts, les deux marquent, combinés, mi-temps,
+scores exacts…) avec leurs cotes réelles. Si ce fichier est indisponible, on se rabat sur la liste
+PDF imprimable (1N2, handicap et mi-temps seulement). Aucune cote n'est jamais estimée.
+Les cotes sont comparées aux probabilités du modèle (marches.py) pour repérer les paris où la cote
+paie plus que le risque estimé (« valeur »).
 """
 import difflib
+import io
 import logging
 import re
+import sqlite3
 import subprocess
 import sys
 import tempfile
-from datetime import date
+import zipfile
+from datetime import date, datetime
+from zoneinfo import ZoneInfo
 
 import numpy as np
 from scipy.stats import poisson
 
+import marches
 import models
 from names import normalize
 from sources import SESSION
 
 log = logging.getLogger("pdv")
 URL = "https://www.pointdevente.parionssport.fdj.fr/generated/game/sportpdvpdf/Liste_A4_offre.pdf"
+DB_URL = "https://www.pointdevente.parionssport.fdj.fr/service-sport-pointdevente-bff/v1/files/spdv_mobile_offre.sqlite.zip"
+PARIS = ZoneInfo("Europe/Paris")
+# compétitions de la base FDJ (identifiants) -> codes du site
+COMP_IDS = {45452: "F1", 45399: "D1", 45402: "I1", 45456: "SP1", 45457: "E0", 45461: "UCL", 45460: "UEL", 46231: "UECL"}
+# marchés lus (identifiants « pari_type » de la FDJ), voir marches.read_markets
+PT = (1, 2, 3, 4, 5, 6, 7, 17, 23, 34, 36, 37, 38, 46, 54, 63, 78, 84, 87, 89, 91, 152, 263, 277)
 
 # compétitions de la liste -> codes du site
 COMPS = {"l1 mcdonalds": "F1", "ligue 1": "F1", "bundesliga": "D1", "premier league": "E0", "laliga": "SP1", "serie a": "I1",
@@ -112,6 +124,96 @@ def parse(text, today: date):
     return out
 
 
+def fetch_db():
+    """Télécharge et ouvre la base de l'offre FDJ (SQLite dans un zip). Renvoie (connexion, répertoire temporaire)."""
+    r = SESSION.get(DB_URL, timeout=120)
+    r.raise_for_status()
+    tmp = tempfile.mkdtemp(prefix="fdj")
+    zipfile.ZipFile(io.BytesIO(r.content)).extractall(tmp)
+    path = next(p for p in __import__("pathlib").Path(tmp).iterdir() if p.suffix == ".sqlite")
+    return sqlite3.connect(str(path)), path
+
+
+def read_db(db):
+    """Matchs de football de la base : [{id, match, cid, comp, ts, fin, m: [{pt, lib, hand, il, b: [[lib, cote, pos, team]]}]}]."""
+    db.row_factory = sqlite3.Row
+    ev = {}
+    for e in db.execute("select o.event_id, o.match, o.start_ts, o.fin_ts, c.comp_id, c.comp from offer_1n2 o "
+                        "join comp c on c.comp_id = o.comp_ref where c.sport_ref = 100"):
+        ev[e["event_id"]] = {"id": e["event_id"], "match": e["match"], "cid": e["comp_id"], "comp": e["comp"],
+                             "ts": e["start_ts"], "fin": e["fin_ts"], "m": []}
+    mk = {}
+    q = ("select m.event_id, m.market_id, m.lib, m.handicap, m.pari_type_ref, m.index_list, b.lib as bl, b.cote, b.pos, b.team "
+         "from market m join buttons b on b.market_id = m.market_id "
+         f"where m.pari_type_ref in ({','.join(map(str, PT))}) order by m.event_id, m.sort_order, m.market_id, b.pos")
+    for r in db.execute(q):
+        if r["event_id"] not in ev:
+            continue
+        x = mk.get(r["market_id"])
+        if x is None:
+            x = mk[r["market_id"]] = {"pt": r["pari_type_ref"], "lib": r["lib"], "hand": r["handicap"], "il": r["index_list"], "b": []}
+            ev[r["event_id"]]["m"].append(x)
+        x["b"].append([r["bl"], r["cote"], r["pos"], r["team"]])
+    try:
+        maj = db.execute("select created_ts from info").fetchone()[0]
+    except Exception:
+        maj = None
+    return list(ev.values()), maj
+
+
+def _code(e):
+    c = COMP_IDS.get(e["cid"])
+    if c:
+        return c
+    n = normalize(e["comp"])
+    if re.search(r"monde|nations|euro 20|qualif|amicaux", n) and not re.search(r"\bf\b|\(f\)|femin", n) and "(F)" not in e["comp"]:
+        return "NAT"
+    return None
+
+
+def offer_from_events(events):
+    """Met la base FDJ au format de la liste PDF (1N2 + handicap + mi-temps) et garde les marchés bruts."""
+    out = []
+    for e in events:
+        div = _code(e)
+        if not div:
+            continue
+        by = {}
+        for m in e["m"]:
+            by.setdefault(m["pt"], []).append(m)
+        m1 = (by.get(1) or [None])[0]
+        if not m1 or len(m1["b"]) < 3:
+            continue
+        b = m1["b"]
+        t0 = datetime.fromtimestamp(e["ts"], PARIS)
+        t1 = datetime.fromtimestamp(e["fin"], PARIS)
+        o = {"date": str(t0.date()), "fin": t1.strftime("%H:%M"), "comp": div, "match": e["match"], "n": m1["il"],
+             "1": _c(b[0][1]), "N": _c(b[1][1]), "2": _c(b[2][1]), "teams": (b[0][3] or "", b[2][3] or ""), "rows": e["m"],
+             "start": t0.strftime("%H:%M")}
+        hs = []
+        for h in by.get(3, []):
+            k = re.match(r"\[(\d+):(\d+)\]", h["hand"] or "")
+            if k and len(h["b"]) == 3:
+                hs.append((max(1 / _c(x[1]) for x in h["b"] if _c(x[1])) if all(_c(x[1]) for x in h["b"]) else 9,
+                           {"n": h["il"], "h": int(k.group(1)), "a": int(k.group(2)), "1": _c(h["b"][0][1]),
+                            "N": _c(h["b"][1][1]), "2": _c(h["b"][2][1])}))
+        if hs:
+            o["hcp"] = min(hs, key=lambda x: x[0])[1]  # le handicap le plus équilibré
+        t = (by.get(2) or [None])[0]
+        if t and len(t["b"]) == 3:
+            o["mt"] = {"n": t["il"], "1": _c(t["b"][0][1]), "N": _c(t["b"][1][1]), "2": _c(t["b"][2][1])}
+        out.append(o)
+    return out
+
+
+def _c(x):
+    try:
+        x = float(x)
+    except (TypeError, ValueError):
+        return None
+    return x if x > 1 else None
+
+
 def _sim(a, b):
     a, b = normalize(a), normalize(b)
     if not a or not b:
@@ -156,6 +258,8 @@ def attach(matchs, offer):
         used_m.add(i); used_o.add(j)
         o = offer[j]
         matchs[i]["pdv"] = {k: o[k] for k in ("n", "1", "N", "2", "hcp", "mt", "match") if k in o}
+        if o.get("rows"):
+            matchs[i]["_pdv"] = o
         n += 1
     return n
 
@@ -167,19 +271,7 @@ def _res3(g, dh=0, da=0):
     return {"1": float(g[d > 0].sum()), "N": float(g[d == 0].sum()), "2": float(g[d < 0].sum())}
 
 
-def hcp_label(k, dom, ext, h, a):
-    """Pari handicap [h:a] dit en clair (h buts ajoutés à dom, a buts à ext)."""
-    x, plus, moins = (a, ext, dom) if a else (h, dom, ext)
-    tag = f" (handicap {h}:{a})"
-    if not x:
-        return {"1": dom, "N": "Nul", "2": ext}[k] + tag
-    pk = {"1": dom, "2": ext}.get(k)
-    if k == "N":
-        return f"{moins} gagne par {x} but{'s' if x > 1 else ''} d'écart" + tag
-    if pk == plus:
-        return (f"{plus} gagne ou fait nul" if x == 1 else
-                f"{plus} ne perd pas de plus de {x - 1} but{'s' if x > 2 else ''}") + tag
-    return f"{moins} gagne par {x + 1} buts d'écart ou plus" + tag
+hcp_label = marches.hcp_label
 
 
 def evaluate(m, rho, sh):
@@ -220,6 +312,13 @@ def evaluate(m, rho, sh):
     best = [r for r in rows if r["mk"] != "mt" and r["p"] >= P_MIN and COTE[0] <= r["cote"] <= COTE[1]
             and r["ev"] >= EV_MIN and r["q"] is not None and r["p"] - r["q"] <= ECART_MAX]
     best.sort(key=lambda r: -r["ev"])
+    ev = m.pop("_pdv", None)
+    if ev:  # tous les autres marchés de la FDJ, avec la probabilité du modèle pour chaque issue
+        try:
+            mk = marches.read_markets(ev["rows"], ev["teams"][0], ev["teams"][1], m["dom"], m["ext"])
+            P["mk"] = marches.evaluate(mk, marches.Ctx(m["lh"], m["la"], rho, sh), (m["dom"], m["ext"]))
+        except Exception as e:  # un marché mal formé ne doit pas bloquer les autres matchs
+            log.warning("marchés %s : %s", m.get("id"), e)
     P["paris"] = rows
     P["marge"] = round(sum(1 / P[k] for k in "1N2" if P.get(k)) - 1, 4) if all(P.get(k) for k in "1N2") else None
     P["pick"] = best[0] if best else None
@@ -236,12 +335,24 @@ def grade(pick, h, a):
     return real == pick["k"]
 
 
+INFO = {}
+
+
 def run(matchs, rhos, shares, today):
+    """Rattache l'offre FDJ aux matchs, calcule la valeur de chaque pari. Renvoie (matchs rattachés, paris avec valeur)."""
+    offer, src, maj = [], None, None
     try:
-        offer = parse(fetch(), today)
+        db, path = fetch_db()
+        events, maj = read_db(db)
+        offer, src = offer_from_events(events), "base"
+        log.info("base FDJ lue : %d matchs de football", len(events))
     except Exception as e:
-        log.warning("Parions Sport point de vente indisponible : %s", e)
-        return 0, 0
+        log.warning("base FDJ indisponible (%s) : on lit la liste PDF", e)
+        try:
+            offer, src = parse(fetch(), today), "pdf"
+        except Exception as e2:
+            log.warning("Parions Sport point de vente indisponible : %s", e2)
+            return 0, 0
     n = attach(matchs, offer)
     picks = 0
     for m in matchs:
@@ -251,8 +362,11 @@ def run(matchs, rhos, shares, today):
                 if pk["mk"] == "hcp":
                     pk["h"], pk["a"] = m["pdv"]["hcp"]["h"], m["pdv"]["hcp"]["a"]
                 picks += 1
-    log.info("Parions Sport point de vente : %d cotes lues, %d matchs rattachés, %d paris avec valeur",
-             len(offer), n, picks)
+        m.pop("_pdv", None)
+    INFO.update({"source": src, "maj": maj, "offre": len(offer), "matchs": n,
+                 "marches": sum(len(g["rows"]) for m in matchs for g in (m.get("pdv") or {}).get("mk", []))})
+    log.info("Parions Sport point de vente (%s) : %d matchs dans l'offre, %d rattachés, %d paris avec valeur",
+             src, len(offer), n, picks)
     return n, picks
 
 

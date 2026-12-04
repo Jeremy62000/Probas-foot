@@ -10,14 +10,16 @@ jouable chez les bookmakers français et se juge sur le score final.
 Les 3 paris d'un match sont toujours de familles différentes (résultat, double chance,
 buts, les deux marquent, buts d'une équipe, combiné) et « 2 buts ou plus » est pénalisé
 pour ne pas revenir à chaque match.
-Cote réelle du bookmaker quand on l'a (1N2, ±2,5 buts), sinon cote estimée :
-cote juste moins 5 % de marge (8 % pour les combinés, plus margés chez les bookmakers).
+Les cotes sont celles de Parions Sport point de vente (pdv.py), jamais estimées : un pari que la FDJ ne
+propose pas n'est pas proposé. (choose() et ses cotes estimées ne servent plus qu'à reconstituer
+d'anciens matchs de l'archive.)
 Analyse sur 2 saisons (analyse.py) : aucun type de pari à cote ≥ 1,50 n'a été rentable de
 façon fiable — ce sont des aides à la lecture du match, pas des gains garantis.
 """
 import numpy as np
 from scipy.optimize import minimize
 
+import marches
 from models import score_matrix
 
 ODDS = {"1": "h", "N": "d", "2": "a", "o25": "o25", "u25": "u25"}
@@ -86,7 +88,43 @@ def _markets(g):
     return M
 
 
-RULES = {k: v[3] for k, v in _markets(score_matrix(1.3, 1.1, 0, 10)).items()}
+RULES = marches.RULES  # toutes les clés, anciennes et nouvelles
+
+
+def choose_pdv(m):
+    """Les 3 paris du match, choisis parmi les paris réellement proposés par Parions Sport (cotes réelles)."""
+    P = m.get("pdv") or {}
+    C = {}
+    for g in P.get("mk") or []:
+        if g.get("ht"):
+            continue  # mi-temps : on ne peut pas les noter avec le seul score final
+        for r in g["rows"]:
+            for o in r["o"]:
+                fam = marches.fam_of(o[0])
+                if fam and o[0] not in C:
+                    C[o[0]] = (o[3], fam, o[2])
+    out, used = {}, set()
+    for lvl in ("prudent", "equilibre", "risque"):
+        cfg = LEVELS[lvl]
+        best = None
+        for k, (p, fam, c) in C.items():
+            if p <= 0.02 or fam in used or p < cfg["pmin"] or not (cfg["cmin"] <= c <= cfg["cmax"]):
+                continue
+            score = p - PENALTY.get(k, 0) + cfg["bonus"].get(fam, 0)
+            if best is None or score > best[0]:
+                best = (score, k, p, fam, c)
+        if best is None:  # rien dans la fenêtre : le plus proche de la cote visée, parmi les paris proposés
+            target = {"prudent": 1.30, "equilibre": 1.70, "risque": 2.80}[lvl]
+            cand = [(abs(c - target), k, p, f, c) for k, (p, f, c) in C.items()
+                    if f not in used and p > 0.05 and PENALTY.get(k, 0) < 1]
+            if not cand:
+                continue
+            _, k, p, fam, c = min(cand)
+            best = (0, k, p, fam, c)
+        _, k, p, fam, c = best
+        used.add(fam)
+        out[lvl] = {"k": k, "lab": marches.label(k, m["dom"], m["ext"]), "p": round(p, 4), "cote": round(c, 2), "est": False}
+    return out or None
 
 
 def choose(lh, la, rho, cotes=None, dom="", ext=""):
@@ -128,13 +166,15 @@ def choose(lh, la, rho, cotes=None, dom="", ext=""):
 
 def test_nul(m):
     """Pari test : match nul en Premier League quand le modèle le voit plus probable que le bookmaker.
-    Sur 2 saisons de tests (analyse.py, S4) : +16,7 % sur 290 paris, positif les deux saisons — à confirmer."""
+    Sur 2 saisons de tests (analyse.py, S4) : +16,7 % sur 290 paris, positif les deux saisons — à confirmer.
+    Cote et probabilité du bookmaker : Parions Sport point de vente."""
     try:
         if m.get("comp") != "E0":
             return None
-        c, q, p = (m.get("cotes") or {}).get("d"), (m.get("marche") or {}).get("1N2", [None] * 3)[1], m["p"]["N"]
-        if c and c > 1 and q and p > q:
-            return {"p": round(p, 4), "q": round(q, 4), "cote": round(float(c), 2)}
+        r = next((r for r in (m.get("pdv") or {}).get("paris", []) if r["mk"] == "1N2" and r["k"] == "N"), None)
+        p = m["p"]["N"]
+        if r and r.get("q") and r["cote"] > 1 and p > r["q"]:
+            return {"p": round(p, 4), "q": round(r["q"], 4), "cote": round(float(r["cote"]), 2)}
     except (KeyError, TypeError, IndexError):
         pass
     return None
@@ -152,5 +192,4 @@ def fit_lambdas(p1, p2, rho=0.0):
 
 def grade(k, h, a):
     """1 gagné, 0 perdu, None remboursé."""
-    r = RULES[k](h, a)
-    return None if r is None else int(bool(r))
+    return marches.grade(k, h, a)

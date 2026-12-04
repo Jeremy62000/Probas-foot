@@ -368,6 +368,21 @@ footer b{color:var(--mute)}
 :root .chip.on .clg .lt{display:grid!important}:root .chip.on .clg .dk{display:none!important}
 .tbl th{white-space:nowrap}
 
+/* ---- cotes Parions Sport */
+.o.c{flex-direction:column;gap:1px;line-height:1.1}.o.c b{font-size:16px}.o.c i{font-size:10px;margin:0;font-weight:650}
+.odds{display:grid;gap:7px}.odds.c2{grid-template-columns:1fr 1fr}.odds.c3{grid-template-columns:repeat(3,1fr)}.odds.c4{grid-template-columns:repeat(4,1fr)}
+.od{background:var(--s2);border-radius:14px;padding:9px 11px;display:flex;flex-direction:column;justify-content:space-between;gap:5px;min-width:0}
+.od>span{font-size:12px;color:var(--mute);font-weight:600;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:15px}
+.od .r{display:flex;align-items:baseline;justify-content:space-between;gap:6px}
+.od b{font-size:18px;font-weight:800;letter-spacing:-.02em}
+.od small{font-size:11px;color:var(--dim);font-weight:650;white-space:nowrap}
+.od.v{background:var(--accSoft);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 45%,transparent)}.od.v b,.od.v small{color:var(--accTx)}
+.od.pk{box-shadow:inset 0 0 0 2px var(--acc)}
+.odds.c4 .od{padding:8px 6px;align-items:center;text-align:center}.odds.c4 .od .r{flex-direction:column;align-items:center;gap:0}.odds.c4 .od b{font-size:15px}
+.mg h4 em.nn{margin-left:auto;background:none;color:var(--dim);padding:0}
+.note.src{margin:14px 2px 0;font-size:12px;text-align:center}
+.nocote{text-align:left}
+
 </style>
 </head>
 <body class="loading">
@@ -602,7 +617,7 @@ function anaData(m){const g=grid(m.lh,m.la,rhoOf(m),10),p=m.p,c=m.ctx,dn=m.dom,e
  const vo=vote('o25')+(vote('dom')+vote('ext'))*.5;chk.push([p.o25>=.5?`Plus de 2,5 buts (${pr(p.o25)})`:`Moins de 2,5 buts (${pr(p.u25)})`,(p.o25>=.5?1:-1)*Math.sign(vo)]);
  const vb=vote('btts');chk.push([p.btts_oui>=.5?`Les deux marquent (${pr(p.btts_oui)})`:`Une équipe ne marque pas (${pr(p.btts_non)})`,(p.btts_oui>=.5?1:-1)*Math.sign(vb)]);
   // modèle contre bookmakers
- const C=m.cotes||{};let mvb=null;
+ const C=m.pdv&&m.pdv['1']&&m.pdv.N&&m.pdv['2']?{h:m.pdv['1'],d:m.pdv.N,a:m.pdv['2']}:{};let mvb=null;
  if(C.h&&C.d&&C.a){const r=[1/C.h,1/C.d,1/C.a],s=r[0]+r[1]+r[2],q=r.map(x=>x/s),mp=[p['1'],p.N,p['2']],lb=[dn,'Nul',en],ck=['h','d','a'];
   mvb=lb.map((l,i)=>({l,m:mp[i],q:q[i],e:mp[i]-q[i],v:mp[i]-q[i]>=.03&&mp[i]*C[ck[i]]>1.03}))}
  let st=1;const mx3=Math.max(p['1'],p.N,p['2']);if(mx3>=.5)st++;if(mx3>=.62)st++;if(m.qualite==='solide')st++;
@@ -782,10 +797,12 @@ function renderComps(){const day=dayAll(),cs=compsOf(day);
  $('#comps').hidden=items.length<3;
  $('#comps').innerHTML=items.map(([k,l])=>`<button class="chip ${k===COMPF?'on':''}" data-comp="${k}">${l}</button>`).join('');
  centerIn($('#comps .chip.on'))}
-function mc(m,i=0){const[h,hc,hl]=side(m,'dom'),[a,ac,al]=side(m,'ext'),p=m.p,mx=Math.max(p['1'],p.N,p['2']),o=v=>`<span class="o ${v===mx?'hi':''}"><b>${pp(v)}</b><i>%</i></span>`;
+const oddsOf=m=>{const P=m.pdv;return P&&P['1']&&P.N&&P['2']?[P['1'],P.N,P['2']]:null};
+function mc(m,i=0){const[h,hc,hl]=side(m,'dom'),[a,ac,al]=side(m,'ext'),p=m.p,mx=Math.max(p['1'],p.N,p['2']),od=oddsOf(m),
+  o=(v,k)=>od?`<span class="o c ${v===mx?'hi':''}"><b>${fx(od[k])}</b><i>${pp(v)}&nbsp;%</i></span>`:`<span class="o ${v===mx?'hi':''}"><b>${pp(v)}</b><i>%</i></span>`;
  return `<button class="mc ${m.id===sel&&desk()?'sel':''}" data-id="${esc(m.id)}" style="animation-delay:${Math.min(i,8)*30}ms"><span class="when">${esc(m.heure||'Horaire à venir')}${m.pdv&&m.pdv.pick?'<span class="gem" title="Un pari Parions Sport est conseillé">💎</span>':''}</span><span class="lbl"><span>1</span><span>N</span><span>2</span></span>
  <span class="tms"><span class="tl">${crest(h,hc,'',hl)}<span>${fs(h)}${esc(h)}</span></span><span class="tl">${crest(a,ac,'',al)}<span>${fs(a)}${esc(a)}</span></span></span>
- <span class="px">${o(p['1'])}${o(p.N)}${o(p['2'])}</span></button>`}
+ <span class="px">${o(p['1'],0)}${o(p.N,1)}${o(p['2'],2)}</span></button>`}
 function pdvStrip(L){const P=pdvPicks(L);if(!P.length)return'';
  return `<div class="sec" style="margin-top:14px">💎 Parions Sport <small>meilleurs paris</small></div><div class="strip">${P.slice(0,8).map(({m,r})=>`<button class="pc" data-id="${esc(m.id)}"><span class="t"><span>${esc(m.dom)} – ${esc(m.ext)}</span><span>${esc(m.heure||dDM(m.date))}</span></span><b class="l">${esc(pdvL(r))}</b><span class="f"><span class="c">${fx(r.cote)}</span><span class="v">${evTxt(r.ev)} · N°${r.n} case ${esc(r.k)}</span></span></button>`).join('')}</div>`}
 function renderMatchs(){renderDays();renderComps();const L=dayList(),el=$('#list');
@@ -815,30 +832,47 @@ function setTab(t,from){TAB=t;store.set('tab',t);const box=from.closest('#det,#s
  const tb=box.querySelector('.tbody');tb.innerHTML=bodyOf(m,src);tb.querySelectorAll('.calc').forEach(calcRun);
  const tabs=box.querySelector('.tabs');if(box.id==='det'){const y=tabs.offsetTop-70;if(box.scrollTop>y)box.scrollTop=y}else{const y=tabs.getBoundingClientRect().top+scrollY-70;if(scrollY>y)scrollTo(0,y)}}
 const betCard=(k,b)=>`<div class="bet" style="--lc:${LC[k]}"><span class="ic">${LVL[k][0]}</span><div class="tx"><b>${esc(b.lab)}</b><small>${LVL[k][1]} · mise ${STAKE[k]} €</small></div><div class="rt"><b>${pp(b.p)}%</b><small>cote ${cote(b)}</small></div></div>`;
+const hasMk=m=>m.pdv&&m.pdv.mk&&m.pdv.mk.length;
+const majTxt=()=>{const t=D.sources&&D.sources.PDV&&D.sources.PDV.maj;if(!t)return'';const d=new Date(t>1e12?t:t*1000);if(isNaN(d))return'';
+ return d.toLocaleDateString('fr-FR',{day:'numeric',month:'short'})+' à '+d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})};
 function tabParis(m,src){let h='';
  if(src==='det'){
-  h+=`<div class="sec">Nos 3 paris <small>pour ${MATCH_STAKE} € misés</small></div>`;
-  h+=m.paris3?Object.keys(LVL).filter(k=>m.paris3[k]).map(k=>betCard(k,m.paris3[k])).join(''):betCard('prudent',pickL(m));
-  if(m.test_nul)h+=`<div class="bet" style="--lc:var(--ze)"><span class="ic">🧪</span><div class="tx"><b>Pari test · Match nul</b><small>Le modèle voit le nul à ${pr(m.test_nul.p)}, le bookmaker à ${pr(m.test_nul.q)}. 10 € à part.</small></div><div class="rt"><b>${fx(m.test_nul.cote)}</b><small>cote</small></div></div>`;
-  h+=pdvBlock(m)}
- return h+allBets(m)+calcHTML(m,src)}
-function pdvBlock(m){const P=m.pdv;if(!P||!P.paris)return '';const pk=P.pick;
- const groups=['1N2','hcp','mt'].map(mk=>{const R=P.paris.filter(r=>r.mk===mk);if(!R.length)return'';const tag=mk==='hcp'&&P.hcp?` [${P.hcp.h}:${P.hcp.a}]`:'';
-  return `<div class="pdg"><h5><span>${PDV_MK[mk]}${tag}</span><span>N°${R[0].n}</span></h5>${R.map(r=>{const best=pk&&pk.mk===r.mk&&pk.k===r.k;
-   return `<div class="pdl ${best?'best1':''}"><span>${best?'💎 ':''}${esc(pdvL(r).replace(/ à la mi-temps$/,''))}</span><b>${fx(r.cote)}</b><span class="r">${pp(r.p)}%</span><span class="r ${r.ev>=.05?'pos':r.ev<=-.1?'neg':''}">${evTxt(r.ev)}</span></div>`}).join('')}</div>`}).join('');
- return `<div class="sec">🎟️ Parions Sport <small>point de vente</small></div>`+(pk
-  ?`<div class="best"><span class="k">💎 N°${pk.n} · case « ${esc(pk.k)} »</span><b class="l">${esc(pdvL(pk))}</b><div class="row"><div><b>${fx(pk.cote)}</b><small>cote FDJ</small></div><div><b>${pp(pk.p)}%</b><small>chance (FDJ ${pp(pk.q)}%)</small></div><div><b class="pos">${evTxt(pk.ev)}</b><small>rapport moyen</small></div></div></div>`
-  :`<div class="mg"><p class="note">Aucun pari ne paie assez par rapport au risque estimé (marge FDJ d'environ ${P.marge!=null?Math.round(P.marge*100):'?'} %). Mieux vaut ne rien jouer que forcer.</p></div>`)
- +`<details class="more"><summary>Toutes les cotes</summary><div><div class="pdl h"><span></span><span class="r">Cote</span><span class="r">Modèle</span><span class="r">Rapport</span></div>${groups}<p class="note" style="margin-top:12px">Au tabac : le N° du pari, puis la case (1, N ou 2). Handicap [x:y] : ${esc(m.dom)} part avec x buts d'avance, ${esc(m.ext)} avec y. Rapport = gain moyen par euro misé si le modèle a raison. Seule la cote du reçu compte.</p></div></details>`}
-// tous les paris, classés par type
-const MCN=['Résultat','Buts','Combinés','Mi-temps','Score','Stats'];
-const catOf=t=>/1N2|Double chance|Remboursé/.test(t)?0:/^Résultat et/.test(t)?2:/Mi-temps/.test(t)?3:/Score exact/.test(t)?4:/Tirs|Corners|Cartons/.test(t)?5:1;
+  if(!hasMk(m))return `<div class="mg nocote"><h4>🎟️ Cotes Parions Sport</h4><p class="note">Les cotes de ce match ne sont pas encore publiées par Parions Sport. Elles apparaissent quelques jours avant le coup d'envoi : repasse plus tard.</p></div>`;
+  if(m.paris3){h+=`<div class="sec">Nos 3 paris <small>pour ${MATCH_STAKE} € misés</small></div>`;
+   h+=Object.keys(LVL).filter(k=>m.paris3[k]).map(k=>betCard(k,m.paris3[k])).join('')}
+  if(m.test_nul)h+=`<div class="bet" style="--lc:var(--ze)"><span class="ic">🧪</span><div class="tx"><b>Pari test · Match nul</b><small>Le modèle voit le nul à ${pr(m.test_nul.p)}, Parions Sport à ${pr(m.test_nul.q)}. 10 € à part.</small></div><div class="rt"><b>${fx(m.test_nul.cote)}</b><small>cote</small></div></div>`;
+  h+=pdvBlock(m)+allBets(m);
+  const mj=majTxt();h+=`<p class="note src">Cotes Parions Sport point de vente${mj?' relevées le '+mj:''}. Seule la cote de ton reçu fait foi.</p>`}
+ else h+=modelBets(m)+calcHTML(m,src);
+ return h}
+function pdvBlock(m){const P=m.pdv;if(!P||!P.pick)return '';const pk=P.pick;
+ return `<div class="sec">💎 Meilleur pari Parions Sport</div><div class="best"><span class="k">💎 N°${pk.n} · case « ${esc(pk.k)} »</span><b class="l">${esc(pdvL(pk))}</b><div class="row"><div><b>${fx(pk.cote)}</b><small>cote FDJ</small></div><div><b>${pp(pk.p)}%</b><small>chance (FDJ ${pp(pk.q)}%)</small></div><div><b class="pos">${evTxt(pk.ev)}</b><small>rapport moyen</small></div></div></div>`}
+// tous les paris, classés par type : uniquement ceux que Parions Sport propose, avec leur cote réelle
+const MCN=['Résultat','Buts','Combinés','Mi-temps','Score'];
+const catOf=t=>/1N2|Double chance|Remboursé/.test(t)?0:/^Résultat et/.test(t)?2:/Mi-temps/.test(t)?3:/Score exact/.test(t)?4:1;
 const tierC=p=>p>=.8?'t4':p>=.65?'t3':'';
 const optHTML=([l,p])=>`<div class="opt ${tierC(p)}"><span>${esc(l)}</span><b>${pp(p)}%</b></div>`;
 const mgHTML=s=>`<div class="mg"><h4>${esc(s.t)}${s.est?'<em>estimation</em>':''}</h4>${s.note?`<p class="mn">${s.note}</p>`:''}${s.rows.map(r=>`${r.lab?`<div class="rl">${esc(r.lab)}</div>`:''}<div class="opts c${Math.min(r.opts.length,3)}">${r.opts.map(optHTML).join('')}</div>`).join('')}</div>`;
-function allBets(m){const SEC=sections(m),cats=MCN.map((n,i)=>[n,i,SEC.filter(s=>catOf(s.t)===i)]).filter(x=>x[2].length);
+// une issue : [clé, libellé, cote, proba modèle, proba Parions Sport sans marge, valeur, (proba de remboursement)]
+const isVal=o=>o[5]>=.08&&o[3]>=.25&&(o[4]==null||o[3]-o[4]<=.15);
+const tile=(o,pick)=>`<div class="od ${isVal(o)?'v':''} ${pick?'pk':''}"><span>${esc(o[1])}</span><div class="r"><b>${fx(o[2])}</b><small>${isVal(o)?'💎 ':''}${pp(o[3])}&nbsp;%</small></div></div>`;
+const colsOf=(n,fam)=>fam==='score'?4:fam==='scm'||n===2||n===4?2:3;
+const rowLab=(g,r)=>g.fam==='hcp'?`Handicap ${r.l}${r.n?' · N° '+r.n:''}`:/^\d,\d$/.test(r.l||'')?`${r.l} buts`:(r.l||'');
+function grpHTML(g,m){const pk=m.pdv.pick,showN=['res','mt_res'].includes(g.fam)&&g.rows[0].n;
+ const isPk=(o,fam)=>pk&&((pk.mk==='1N2'&&fam==='res'&&o[0]===pk.k)||(pk.mk==='hcp'&&o[0]===`hcp_${pk.h}_${pk.a}_${pk.k}`));
+ return `<div class="mg"><h4>${esc(g.t)}${g.ht?'<em>approx.</em>':''}${showN?`<em class="nn">N° ${g.rows[0].n}</em>`:''}</h4>${g.rows.map(r=>{const lab=rowLab(g,r);
+  return `${lab?`<div class="rl">${esc(lab)}</div>`:''}<div class="odds c${colsOf(r.o.length,g.fam)}">${r.o.map(o=>tile(o,isPk(o,g.fam))).join('')}</div>`}).join('')}</div>`}
+function allBets(m){const G=m.pdv.mk,cats=MCN.map((n,i)=>[n,i,G.filter(g=>g.g===i)]).filter(x=>x[2].length);
  if(!cats.some(c=>c[1]===MKC))MKC=cats[0][1];
+ const L=cats.find(c=>c[1]===MKC)[2],top=L.slice(0,6),rest=L.slice(6);
  return `<div class="sec">Tous les paris <small>par type</small></div><div class="chips" data-mkc>${cats.map(([n,i])=>`<button class="chip ${i===MKC?'on':''}" data-mkc="${i}">${n}</button>`).join('')}</div>
+ <div class="legend2"><span><b>Gras</b> = cote Parions Sport</span><span>% = chance du modèle</span><span>💎 = valeur</span></div>${top.map(g=>grpHTML(g,m)).join('')}${rest.length?`<details class="more"><summary>${rest.length} autre${rest.length>1?'s':''} marché${rest.length>1?'s':''}</summary><div style="padding-top:8px">${rest.map(g=>grpHTML(g,m)).join('')}</div></details>`:''}`}
+// simulateur : pas de cotes (match fictif), seulement les chances du modèle
+const SIMCAT=['Résultat','Buts','Combinés','Mi-temps','Score','Stats'];
+const catSim=t=>/1N2|Double chance|Remboursé/.test(t)?0:/^Résultat et/.test(t)?2:/Mi-temps/.test(t)?3:/Score exact/.test(t)?4:/Tirs|Corners|Cartons/.test(t)?5:1;
+function modelBets(m){const SEC=sections(m),cats=SIMCAT.map((n,i)=>[n,i,SEC.filter(s=>catSim(s.t)===i)]).filter(x=>x[2].length);
+ if(!cats.some(c=>c[1]===MKC))MKC=cats[0][1];
+ return `<div class="sec">Chances du modèle <small>match fictif : pas de cotes</small></div><div class="chips" data-mkc>${cats.map(([n,i])=>`<button class="chip ${i===MKC?'on':''}" data-mkc="${i}">${n}</button>`).join('')}</div>
  <div class="legend2"><span><i></i>65 % et plus : très probable</span></div>${cats.find(c=>c[1]===MKC)[2].map(mgHTML).join('')}`}
 function calcHTML(m,src){const ks=MK.map(x=>x[0]).sort((a,b)=>m.p[b]-m.p[a]),d0=ks.find(k=>m.cotes&&m.cotes[ODDS[k]]&&m.p[k]>=.4)||safest(m.p)[0],o0=m.cotes&&m.cotes[ODDS[d0]];
  return `<div class="sec">Tester une cote</div><div class="mg calc" data-src="${src}"><select class="slc" data-ck aria-label="Pari à tester">${ks.map(k=>`<option value="${k}" ${k===d0?'selected':''}>${esc(LAB[k](m))} · ${pp(m.p[k])}%</option>`).join('')}</select>
@@ -851,7 +885,7 @@ function calcRun(blk){const m=blk.dataset.src==='sim'?SIM:CUR;if(!m)return;const
 function tabAnalyse(m){const A=anaData(m),c=m.ctx;
  let h=`<div class="ahd" style="margin-top:18px"><b>${esc(A.head)}</b><small>Confiance <span class="stars">${'★'.repeat(A.st)}<i>${'★'.repeat(5-A.st)}</i></span> ${A.conf}</small></div>
  <div class="tiles">${A.tiles.map(([t,v,s])=>`<div class="tile"><small>${t}</small><b>${v}</b><span>${s}</span></div>`).join('')}</div>`;
- if(A.mvb)h+=`<div class="mg"><h4>📊 Modèle contre bookmakers</h4><div class="mvb"><span></span><small>Modèle</small><small>Bookm.</small><small>Écart</small>${A.mvb.map(x=>`<span class="${x.v?'vv':''}">${esc(x.l)}${x.v?' 💎':''}</span><b>${pp(x.m)}%</b><b>${pp(x.q)}%</b><b class="${x.e>0?'pos':x.e<0?'neg':''}">${x.e>0?'+':''}${Math.round(x.e*100)} pts</b>`).join('')}</div><p class="note" style="margin-top:10px">💎 = le modèle y croit plus que le bookmaker. Un gros écart veut aussi souvent dire que le modèle rate une info (blessure, rotation).</p></div>`;
+ if(A.mvb)h+=`<div class="mg"><h4>📊 Modèle contre Parions Sport</h4><div class="mvb"><span></span><small>Modèle</small><small>Parions Sp.</small><small>Écart</small>${A.mvb.map(x=>`<span class="${x.v?'vv':''}">${esc(x.l)}${x.v?' 💎':''}</span><b>${pp(x.m)}%</b><b>${pp(x.q)}%</b><b class="${x.e>0?'pos':x.e<0?'neg':''}">${x.e>0?'+':''}${Math.round(x.e*100)} pts</b>`).join('')}</div><p class="note" style="margin-top:10px">💎 = le modèle y croit plus que Parions Sport. Un gros écart veut aussi souvent dire que le modèle rate une info (blessure, rotation).</p></div>`;
  if(A.S.length)h+=`<div class="mg"><h4>🔑 Les clés du match</h4>${A.S.slice(0,6).map(x=>`<div class="li"><span>${x.ic}</span><div>${esc(x.t)}</div></div>`).join('')}</div>`;
  h+=`<div class="mg"><h4>✅ Ce que disent les stats</h4>${A.chk.map(([t,v])=>`<div class="li"><span>${v>0?'✅':v<0?'⚠️':'➖'}</span><div>${esc(t)}<small>${v>0?'confirmé par les stats de la saison':v<0?"les stats disent plutôt l'inverse":'stats neutres'}</small></div></div>`).join('')}</div>`;
  if(c&&c.faits&&c.faits.length)h+=`<div class="mg facts"><h4>📌 À savoir</h4>${c.faits.map(f=>`<div class="li"><span>${femo(f)}</span><div>${esc(f)}</div></div>`).join('')}</div>`;

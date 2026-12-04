@@ -345,24 +345,28 @@ def main():
                             "nations": evaluate(bt_all.get("NAT", [])),
                             "par_ligue": {k: evaluate(v) for k, v in bt_all.items() if v}}
 
-    # les 3 paris (prudent / équilibré / risqué) de chaque match
+    # cotes Parions Sport point de vente (FDJ) : toutes les cotes du site viennent de là, aucune n'est estimée
     rhos = {k: v["params"]["rho"] for k, v in out["ligues"].items()}
     rhos["NAT"] = nat["modele"]["rho"]
     rho_eu = out.get("europe", {}).get("modele", {}).get("rho", 0.0)
+    shares = {k: v.get("mt", 0.45) for k, v in out["ligues"].items()}
+    for c in ("UCL", "UEL", "UECL"):
+        rhos.setdefault(c, rho_eu)
+    n_pdv, n_pk = pdv.run(out["matchs"], rhos, shares, today.date())
+    out["sources"]["PDV"] = {"cotes": "Parions Sport point de vente (offre officielle FDJ)", "matchs": n_pdv, "paris_valeur": n_pk,
+                             **pdv.INFO, "regle": {"ev_min": pdv.EV_MIN, "p_min": pdv.P_MIN, "ecart_max": pdv.ECART_MAX}}
+
+    # les 3 paris (prudent / équilibré / risqué) de chaque match, parmi les paris que la FDJ propose
     for m in out["matchs"]:
         try:
-            m["paris3"] = paris3.choose(m["lh"], m["la"], rhos.get(m["comp"], rho_eu), m.get("cotes"), m["dom"], m["ext"])
+            p3 = paris3.choose_pdv(m)
+            if p3:
+                m["paris3"] = p3
             tn = paris3.test_nul(m)
             if tn:
                 m["test_nul"] = tn
         except Exception as e:
             log.warning("paris3 %s : %s", m.get("id"), e)
-
-    # cotes Parions Sport point de vente (FDJ) : valeur de chaque pari pour le modèle
-    shares = {k: v.get("mt", 0.45) for k, v in out["ligues"].items()}
-    n_pdv, n_pk = pdv.run(out["matchs"], rhos, shares, today.date())
-    out["sources"]["PDV"] = {"cotes": "Parions Sport point de vente (liste FDJ)", "matchs": n_pdv, "paris_valeur": n_pk,
-                             "regle": {"ev_min": pdv.EV_MIN, "p_min": pdv.P_MIN, "ecart_max": pdv.ECART_MAX}}
 
     # archive des pronostics d'avant-match + résultats (onglet Résultats)
     if not args.today:
