@@ -228,16 +228,29 @@ def hcp_label(k, dom, ext, h, a):
 
 
 def hcp_short(k, dom, ext, h, a):
-    """Libellé court d'une case handicap : « Chelsea +1 », « Nul (Chelsea +1) », « Liverpool −1 »."""
+    """Libellé clair d'une case handicap (le « +1 » seul prête à confusion) :
+    « Toulouse +1 (gagne ou nul) », « Paris SG gagne de 1 but », « Paris SG gagne de 2 buts ou + »."""
     x = h - a
-    sg = lambda v: ("+" if v > 0 else "−") + str(abs(v))
     if x == 0:
         return {"1": dom, "N": "Nul", "2": ext}[k]
-    if k == "1":
-        return f"{dom} {sg(x)}"
-    if k == "2":
-        return f"{ext} {sg(-x)}"
-    return f"Nul ({dom if x > 0 else ext} {sg(abs(x))})"
+    rec, giv = (dom, ext) if x > 0 else (ext, dom)      # équipe qui reçoit les buts / équipe qui les donne
+    n = abs(x)
+    recoit = "1" if x > 0 else "2"
+    if k == recoit:
+        return f"{rec} +{n} (gagne ou nul)" if n == 1 else f"{rec} +{n} (perd de {n - 1} but{'s' if n > 2 else ''} max)"
+    if k == "N":
+        return f"{giv} gagne de {n} but{'s' if n > 1 else ''}"
+    return f"{giv} gagne de {n + 1} buts ou +"
+
+
+def fh_label(team, txt, v):
+    """Face à face handicap (±x,5) : libellé clair."""
+    n = int(abs(v) + 0.5)                                  # 0,5 -> 1 ; 1,5 -> 2 ; 3,5 -> 4
+    if v > 0:
+        if n == 1:
+            return f"{team} {txt} (gagne ou nul)"
+        return f"{team} {txt} (perd de {n - 1} but{'s' if n > 2 else ''} max)"
+    return f"{team} {txt} (gagne le match)" if n == 1 else f"{team} {txt} (gagne de {n} buts ou +)"
 
 
 # ---------------------------------------------------------------- lecture des marchés de la FDJ
@@ -352,7 +365,7 @@ def read_markets(rows, dm, em, d, e):
                     if s:
                         v = float(m.group(2).replace(",", "."))
                         o.append(O(f"fh_{'dom' if s == 'd' else 'ext'}_{'p' if v > 0 else 'm'}{int(round(abs(v) * 10))}",
-                                   f"{d if s == 'd' else e} {m.group(2)}", b[1]))
+                                   fh_label(d if s == 'd' else e, m.group(2), v), b[1]))
                 mk("fh", "", None, o)
             elif pt == 7:
                 l = _num(hand)
