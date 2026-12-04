@@ -223,9 +223,6 @@ def main():
         except Exception:
             up0 = []
         matchs = clubs.upcoming_matches(div, data, p, fixtures, of_up, today, up0)
-        _soon = [u[:4] for u in up0 if u[0] <= str((today + pd.Timedelta(days=1)).date())]
-        log.info("%s ESPN à venir (48 h) : %s | site : %s", div, _soon,
-                 [(m["date"], m["dom"], m["ext"]) for m in matchs if m["date"] <= str((today + pd.Timedelta(days=1)).date())])
         cur_teams = {r["equipe"] for r in sim}
         cards = clubs.team_cards(data, cur_teams, today)
         try:  # ESPN : stats de match (possession, tirs…) + calendrier complet avec horaires
@@ -253,7 +250,7 @@ def main():
         times = {(h, a): (d, hr, eid) for d, hr, h, a, eid in up}
         for m in matchs:  # horaires ESPN + identifiant ESPN (bouton « résultats en direct » du site)
             x = times.get((m["dom"], m["ext"]))
-            if x and abs((pd.Timestamp(x[0]) - pd.Timestamp(m["date"])).days) <= 1:
+            if x and abs((pd.Timestamp(x[0]) - pd.Timestamp(m["date"])).days) <= 7:
                 m["eid"] = x[2]
                 if x[1]:
                     m["date"], m["heure"] = x[0], x[1]  # ESPN, déjà converti en heure de Paris

@@ -158,6 +158,7 @@ def upcoming_matches(div, data, p, fixtures, of_upcoming, today, espn_up=None):
         if start <= dt <= horizon and (h, a) not in played:
             rows.append({"date": dt, "time": hr, "home": h, "away": a, "_paris": True})
     out, done = [], set()
+    esp = {(h, a): (d, hr) for d, hr, h, a, _ in espn_up or []}
     for r in rows:
         r = dict(r)
         if not r.pop("_paris", False):
@@ -166,6 +167,9 @@ def upcoming_matches(div, data, p, fixtures, of_upcoming, today, espn_up=None):
         if not h or not a or h not in p["att"] or a not in p["att"] or (h, a) in done:
             continue
         done.add((h, a))
+        x = esp.get((h, a))  # ESPN fait foi pour la date et l'heure (les autres sources ont parfois la journée entière)
+        if x and abs((pd.Timestamp(x[0]) - pd.Timestamp(r["date"])).days) <= 7:
+            r["date"], r["time"] = pd.Timestamp(x[0]), x[1] or r["time"]
         lh, la, mk = predict_match(p, h, a)
         m1 = implied([_f(r.get("odds_h")), _f(r.get("odds_d")), _f(r.get("odds_a"))])
         m2 = implied([_f(r.get("odds_o25")), _f(r.get("odds_u25"))])
